@@ -1187,28 +1187,24 @@ function homeHtml() {
         var allPosts=pc.projects||[], q=(state.search||"").toLowerCase();
         var posts=allPosts.filter(function(p){
           if(state.typeFilter!=="all" && p.type!==state.typeFilter)return false;
-          var text=[p.title,p.description,p.course,p.type,(p.skillsNeeded||[]).join(" "),(p.tags||[]).join(" ")].join(" ").toLowerCase();
-          return !q || text.indexOf(q)>=0;
+          var searchable=[p.title,p.description,p.course,p.type,(p.skillsNeeded||[]).join(" "),(p.tags||[]).join(" ")].join(" ").toLowerCase();
+          return !q || searchable.indexOf(q)>=0;
         });
         var counts={all:allPosts.length};
         ALL_TYPES.forEach(function(t){counts[t]=allPosts.filter(function(p){return p.type===t;}).length;});
         var h=(pc.error?'<p class="alert-bar" role="alert">'+esc(pc.error)+'</p>':'')+'<section class="tab-panel discover-page" aria-label="Discover campus opportunities">';
-        h+='<header class="discover-hero"><div class="discover-hero-copy"><span class="discover-eyebrow"><span class="discover-eyebrow-dot"></span> CAMPUSCONNECT · DISCOVER</span><h1>Find your people.<br><span>Build something great.</span></h1><p>Discover study partners, project teammates and research opportunities across your campus.</p></div><div class="discover-hero-action"><div class="discover-hero-note"><span class="discover-note-icon" aria-hidden="true">✦</span><span>Have an idea or looking for a team?</span></div><button type="button" class="btn-primary discover-create-btn" data-action="open-post-form"><span aria-hidden="true">＋</span> Create a post</button></div><div class="discover-hero-orb" aria-hidden="true"></div></header>';
-        h+='<div class="discover-overview"><div class="discover-overview-item"><strong>'+allPosts.length+'</strong><span>Campus posts</span></div><div class="discover-overview-divider"></div><div class="discover-overview-item"><strong>'+counts.study+'</strong><span>Study groups</span></div><div class="discover-overview-divider"></div><div class="discover-overview-item"><strong>'+counts.project+'</strong><span>Projects</span></div><div class="discover-overview-divider"></div><div class="discover-overview-item"><strong>'+counts.research+'</strong><span>Research calls</span></div></div>';
-        if(!pc.profile)h+='<div class="callout profile-match-callout discover-profile-callout"><div><strong class="font-display">Get better matches</strong><p class="hero-sub" style="margin:.2rem 0 0">Create your profile once to help students find you by skills and interests.</p></div><button type="button" class="btn-primary" data-action="edit-profile">Complete your profile</button></div>';
-        h+='<div class="discover-explore"><div class="discover-section-heading"><div><span class="discover-section-kicker">EXPLORE</span><h2>Opportunities for you</h2><p>Search by topic or narrow things down by category.</p></div><span class="discover-result-count">'+posts.length+' <span>results</span></span></div>';
-        h+='<div class="discover-tools"><label class="discover-search"><span class="discover-search-icon" aria-hidden="true">⌕</span><input class="input" data-bind="search" aria-label="Search campus opportunities" placeholder="Try “Java”, “study group” or “UI design”…" value="'+esc(state.search)+'"></label>';
-        h+='<div class="discover-filter-area"><div class="discover-filter-heading"><span>Browse by category</span><span class="discover-filter-hint">Choose one to filter</span></div><div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button>';
+        h+='<header class="discover-hero"><div class="discover-hero-copy"><h1>Discover opportunities</h1><p>Find study groups, projects and research teams.</p></div><button type="button" class="btn-primary discover-create-btn" data-action="open-post-form">＋ Create post</button></header>';
+        h+='<div class="discover-tools"><label class="discover-search"><span class="discover-search-icon" aria-hidden="true">⌕</span><input class="input" data-bind="search" aria-label="Search campus opportunities" placeholder="Search opportunities…" value="'+esc(state.search)+'"></label>';
+        h+='<div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button>';
         ALL_TYPES.forEach(function(t){h+='<button class="pill-toggle" data-action="filter-type" data-type="'+t+'" aria-pressed="'+(state.typeFilter===t)+'">'+esc(TYPE_LABEL[t])+' <span>'+counts[t]+'</span></button>';});
-        h+='</div></div></div>';
-        if(!pc.me)h+='<div class="card-empty discover-empty"><strong>Welcome to Discover</strong><p>Please log in to explore and join campus opportunities.</p></div>';
-        else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(allPosts.length?'No matching opportunities':'Your campus story starts here')+'</strong><p>'+(allPosts.length?'Try another keyword or choose a different category.':'Be the first to create a project, research call or study group.')+'</p>'+(allPosts.length?'':'<button type="button" class="btn-primary" data-action="open-post-form">Create the first post</button>')+'</div>';
+        h+='</div><div class="discover-result-count">'+posts.length+' results</div></div>';
+        if(!pc.me)h+='<div class="card-empty discover-empty"><strong>Log in to explore</strong><p>Sign in to view and join campus opportunities.</p></div>';
+        else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(allPosts.length?'No matching opportunities':'No opportunities yet')+'</strong><p>'+(allPosts.length?'Try another search or category.':'Create a post to get started.')+'</p>'+(allPosts.length?'':'<button type="button" class="btn-primary" data-action="open-post-form">Create post</button>')+'</div>';
         else h+='<div class="grid-cards discover-grid">'+posts.map(groupPostCardHtml).join('')+'</div>';
-        h+='</div></section>';
-        return h;
+        return h+'</section>';
       }
 
-            function peopleHtml() {
+      function peopleHtml() {
         var accounts = (pc.messenger && pc.messenger.users) || [];
         var q = (state.peopleSearch || "").toLowerCase();
         var connected = pc.connections || [];
@@ -1593,10 +1589,11 @@ function homeHtml() {
           title = pc.profile ? "Edit your profile" : "Create your profile";
           body = "";
           body += personFieldsHtml(modal.values, modal.tags);
+          body += '<div><label class="label" for="f-handle">Username</label><input class="input" id="f-handle" data-field="handle" value="' + esc(modal.values.handle || "") + '" placeholder="Your public username" maxlength="30" /><p class="t-sub">Public profile handle; your login username stays unchanged.</p></div>';
           body += '<div><label class="label" for="f-github">GitHub URL</label><input class="input" id="f-github" data-field="github" value="' + esc(modal.values.github || "") + '" placeholder="https://github.com/username"></div>';
           body += '<div><label class="label" for="f-linkedin">LinkedIn URL</label><input class="input" id="f-linkedin" data-field="linkedin" value="' + esc(modal.values.linkedin || "") + '" placeholder="https://linkedin.com/in/username"></div>';
           body += '<div><label class="label" for="f-portfolio">Portfolio URL</label><input class="input" id="f-portfolio" data-field="portfolio" value="' + esc(modal.values.portfolio || "") + '" placeholder="https://yourportfolio.com"></div>';
-          body += '<div><label class="label" for="f-avatar">Profile photo (PNG/JPG/WEBP, max 300 KB)</label><input class="input" type="file" id="f-avatar" accept="image/png,image/jpeg,image/webp" />' + (modal.values.avatar ? '<img src="' + esc(modal.values.avatar) + '" alt="Photo preview" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin-top:.5rem">' : '') + '</div>' + err;
+          body += '<div><label class="label" for="f-avatar">Profile photo (PNG/JPG/WEBP, max 500 KB)</label><input class="input" type="file" id="f-avatar" accept="image/png,image/jpeg,image/webp" />' + (modal.values.avatar ? '<img src="' + esc(modal.values.avatar) + '" alt="Photo preview" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin-top:.5rem">' : '') + '</div>' + err;
           body += '<div style="display:flex;gap:0.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Save profile</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
         } else if (modal.kind === "settings") {
           title = "Account settings";
@@ -1617,7 +1614,7 @@ function homeHtml() {
       document.addEventListener("change", function(e) {
         if (e.target && e.target.id === "f-avatar" && e.target.files && e.target.files[0] && modal && modal.kind === "profile") {
           var file = e.target.files[0];
-          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 300*1024) { modal.error = "Choose a PNG, JPG or WEBP photo smaller than 300 KB."; renderModal(); return; }
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 500*1024) { modal.error = "Choose a PNG, JPG or WEBP photo smaller than 500 KB."; renderModal(); return; }
           var reader = new FileReader();
           reader.onload = function() { modal.values.avatar = String(reader.result || ""); renderModal(); };
           reader.onerror = function() { modal.error = "Could not read that photo."; renderModal(); };
@@ -1652,7 +1649,7 @@ function homeHtml() {
       }
       function openProfileForm() {
         var p = pc.profile;
-        openModal({kind:"profile",role:"student",values:p?{name:p.name,university:p.university,department:p.department,year:p.year,bio:p.bio,github:p.github,linkedin:p.linkedin,portfolio:p.portfolio,avatar:p.avatar}:{},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
+        openModal({kind:"profile",role:"student",values:{name:p&&p.name?p.name:(pc.me.name||""),handle:p&&p.handle?p.handle:(pc.me.username||""),university:p?p.university:"",department:p?p.department:"",year:p?p.year:"",bio:p?p.bio:"",github:p?p.github:"",linkedin:p?p.linkedin:"",portfolio:p?p.portfolio:"",avatar:p?p.avatar:""},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
       }
       function openSettingsForm() {
         openModal({kind:"settings",values:{},tags:{}});
@@ -1687,7 +1684,7 @@ function homeHtml() {
         } else if (m.kind === "profile") {
           if (!norm(v.name)) { m.error = "Add your name first."; renderModal(); return; }
           path = "/api/profile"; goTab = "discover";
-          body = { name:v.name, university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
+          body = { name:v.name, handle:v.handle||"", university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
         } else if (m.kind === "settings") {
           if (!v.oldPassword || !v.newPassword || v.newPassword.length < 6) { m.error = "Enter your current password and a new password of at least 6 characters."; renderModal(); return; }
           if (v.newPassword !== v.confirmPassword) { m.error = "The new passwords do not match."; renderModal(); return; }
