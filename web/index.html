@@ -1834,6 +1834,8 @@ function homeHtml() {
       });
 
       document.addEventListener("click", function (e) {
+        var guestLoginButton = e.target.closest('[data-action="guest-login"]');
+        if (guestLoginButton && !pc.guest) { e.preventDefault(); e.stopImmediatePropagation(); enterGuestMode(); return; }
         if (pc.guest) {
           var blocked = e.target.closest("[data-pc], [data-chat-thread], [data-messenger-send], [data-open-dm], [data-account-message]");
           var guestAction = e.target.closest("[data-action]");
