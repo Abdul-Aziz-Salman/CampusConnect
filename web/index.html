@@ -1740,6 +1740,7 @@ function homeHtml() {
         var threadButton = e.target.closest("[data-chat-thread]");
         if (threadButton) {
           state.chatThread = threadButton.getAttribute("data-chat-thread");
+          state.tab = "chat";
           state.chatMobileOpen = true;
           render();
           var scroll = document.getElementById("chat-scroll");
