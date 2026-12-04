@@ -178,6 +178,7 @@ public class Project {
                 .append(",\"memberCount\":").append(members.size())
                 .append(",\"isMember\":").append(member)
                 .append(",\"isOwner\":").append(owner.equals(viewer))
+                .append(",\"isPending\":").append(pendingRequests.contains(viewer))
                 .append(",\"members\":[");
         boolean first = true;
         if (viewer != null) {
