@@ -724,6 +724,10 @@
         typeFilter: "all",
         peopleSearch: "",
         peopleView: "connected",
+        peoplePresenceView: "all",
+        discoverJoinedOnly: false,
+        discoverFacultyOnly: false,
+        openGroupId: null,
         chatThread: "public",
         chatMobileOpen: false,
         demoA: null,
@@ -1071,7 +1075,7 @@
         var labels = {study:"Study Group", project:"Project", research:"Research", club:"Club", opportunity:"Opportunity", faculty:"Research Partner Call"};
         var opened = pc.open === q.id;
         var spots = Math.max(0, (q.spots || 10) - q.memberCount);
-        var h = '<article class="card discover-post-card">';
+        var h = '<article class="card discover-post-card" data-open-group="'+q.id+'">';
         h += '<div class="type-line"><span class="post-type-label">' + esc(labels[q.type] || "Campus Post") + '</span>';
         if (q.course) h += '<span style="color:var(--dim);font-size:.8rem">· ' + esc(q.course) + '</span>';
         h += '<span style="margin-left:auto;color:var(--dim);font-size:.78rem">' + fmtDate(q.createdAt) + '</span></div>';
@@ -1183,10 +1187,40 @@ function homeHtml() {
         return h;
       }
 
+      function groupDetailHtml(q) {
+        var h='<section class="tab-panel group-detail-view"><button type="button" class="btn-ghost" data-action="close-group">← Back to Discover</button>';
+        h+='<div class="section-head" style="margin-top:1rem"><div><p class="hero-kicker">GROUP SPACE</p><h2>'+esc(q.title)+'</h2><p class="hero-sub">'+esc(q.description||"Group details and member conversations")+'</p></div><span class="count">'+q.memberCount+' members</span></div>';
+        h+='<div class="card" style="margin-top:1rem"><p class="t-sub">Created by '+esc(q.owner)+' · '+esc(q.type)+'</p>';
+        if(q.skillsNeeded&&q.skillsNeeded.length)h+='<p class="mini-label">Looking for</p><div class="chip-row">'+q.skillsNeeded.map(function(x){return chipHtml(x,"sage");}).join("")+'</div>';
+        if(!q.isMember&&!q.isOwner)h+='<div class="actions-row" style="margin-top:1rem">'+(q.isPending?'<span class="joined-badge">Request pending</span>':'<button class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div>';
+        if(q.isOwner&&q.pendingRequests&&q.pendingRequests.length){
+          h+='<div style="margin-top:1rem"><h3>Join requests ('+q.pendingRequests.length+')</h3>';
+          q.pendingRequests.forEach(function(r){h+='<div class="member-row"><div><strong>'+esc(r.name)+'</strong><p class="t-sub">@'+esc(r.username)+'</p></div><div class="actions-row"><button class="btn-primary" data-pc="approve" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Accept</button><button class="btn-ghost" data-pc="reject" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Decline</button></div></div>';});
+          h+='</div>';
+        } else if(q.isOwner) h+='<p class="t-sub" style="margin-top:1rem">No pending join requests.</p>';
+        if(q.isMember||q.isOwner){
+          h+='<div style="margin-top:1.25rem"><h3>Members</h3><div class="member-list">';
+          (q.memberUsernames||[]).forEach(function(username){
+            var u=(pc.messenger.users||[]).filter(function(x){return x.username===username;})[0];
+            var name=username===pc.me.username?(pc.profile&&pc.profile.name||pc.me.name||username):(u?u.name:username);
+            h+='<div class="member-row"><div><strong>'+esc(name)+'</strong><p class="t-sub">@'+esc(username)+(u&&u.online?' · Active now':'')+'</p></div>'+(username===pc.me.username?'<span class="chip chip-teal">You</span>':'<button class="btn-ghost" data-chat-thread="dm:'+esc(username)+'">Message</button>')+'</div>';
+          });
+          h+='</div></div><div style="margin-top:1.25rem">'+pcRoom(q,true)+'</div>';
+        } else h+='<p class="t-sub" style="margin-top:1rem">The group chat and member list become available after the owner accepts your request.</p>';
+        h+='</div></section>';return h;
+      }
+
       function discoverHtml() {
+        if(state.openGroupId!==null){
+          var opened=(pc.projects||[]).filter(function(p){return p.id===state.openGroupId;})[0];
+          if(opened)return groupDetailHtml(opened);
+          state.openGroupId=null;
+        }
         var allPosts=pc.projects||[], q=(state.search||"").toLowerCase();
         var myPosts=allPosts.filter(function(p){return !!p.isOwner;});
         var posts=allPosts.filter(function(p){
+          if(state.discoverJoinedOnly && !p.isMember)return false;
+          if(state.discoverFacultyOnly && p.type!=="faculty")return false;
           if(state.typeFilter==="my" && !p.isOwner)return false;
           if(state.typeFilter!=="all" && state.typeFilter!=="my" && p.type!==state.typeFilter)return false;
           var searchable=[p.title,p.description,p.course,p.type,(p.skillsNeeded||[]).join(" "),(p.tags||[]).join(" ")].join(" ").toLowerCase();
@@ -1198,7 +1232,7 @@ function homeHtml() {
         h+='<div class="discover-tools"><label class="discover-search"><span class="discover-search-icon" aria-hidden="true">⌕</span><input class="input" data-bind="search" aria-label="Search campus opportunities" placeholder="Search opportunities…" value="'+esc(state.search)+'"></label>';
         h+='<div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button><button class="pill-toggle" data-action="filter-type" data-type="my" aria-pressed="'+(state.typeFilter==="my")+'">My Posts <span>'+counts.my+'</span></button>';
         ALL_TYPES.forEach(function(t){h+='<button class="pill-toggle" data-action="filter-type" data-type="'+t+'" aria-pressed="'+(state.typeFilter===t)+'">'+esc(TYPE_LABEL[t])+' <span>'+counts[t]+'</span></button>';});
-        h+='</div><div class="discover-result-count">'+posts.length+' results</div></div>';
+        h+='</div><div class="discover-filter-checks" style="display:flex;gap:1rem;justify-content:flex-end;flex-wrap:wrap"><label><input type="checkbox" data-discover-filter="joined" '+(state.discoverJoinedOnly?'checked':'')+'> Joined</label><label><input type="checkbox" data-discover-filter="faculty" '+(state.discoverFacultyOnly?'checked':'')+'> Faculty posts</label></div><div class="discover-result-count">'+posts.length+' results</div></div>';
         if(!pc.me && !pc.guest)h+='<div class="card-empty discover-empty"><strong>Log in to explore</strong><p>Sign in to view and join campus opportunities.</p></div>';
         else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(state.typeFilter==="my"?'No posts from you yet':(allPosts.length?'No matching opportunities':'No opportunities yet'))+'</strong><p>'+(state.typeFilter==="my"?'Your posts will appear here.':(allPosts.length?'Try another search or category.':'Explore opportunities posted by your campus community.'))+'</p></div>';
         else h+='<div class="grid-cards discover-grid">'+posts.map(groupPostCardHtml).join('')+'</div>';
@@ -1232,6 +1266,7 @@ function homeHtml() {
         }
         function findUsers(names) { return names.map(function(name){return accounts.filter(function(u){return u.username===name;})[0];}).filter(function(u){return !!u && matches(u);}); }
         var connectedUsers = findUsers(connected);
+        var activeConnectedUsers = connectedUsers.filter(function(u){return !!u.online;});
         var sentUsers = findUsers(sent);
         var incomingUsers = findUsers(received);
         var connectedSet = connected.slice();
@@ -1243,8 +1278,10 @@ function homeHtml() {
           '<button type="button" class="' + (view==="connected"?"btn-primary":"btn-ghost") + '" data-people-view="connected">Connected (' + connected.length + ')</button>' +
           '<button type="button" class="' + (view==="available"?"btn-primary":"btn-ghost") + '" data-people-view="available">Available People (' + availableUsers.length + ')</button>' +
           '<button type="button" class="' + (view==="sent"?"btn-primary":"btn-ghost") + '" data-people-view="sent">Sent Requests (' + sent.length + ')</button></div>';
-        if (view === "connected") {
-          h += connectedUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + connectedUsers.map(function(u){return personCard(u,"connected");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You are not connected with anyone yet.</div>';
+        if (view === "connected" || view === "active") {
+          h += '<div class="chip-row" style="margin-top:.75rem"><button type="button" class="'+(state.peoplePresenceView==="all"?"btn-primary":"btn-ghost")+'" data-presence-view="all">All</button><button type="button" class="'+(state.peoplePresenceView==="active"?"btn-primary":"btn-ghost")+'" data-presence-view="active">Active ('+activeConnectedUsers.length+')</button></div>';
+          var visibleConnected = state.peoplePresenceView==="active" ? activeConnectedUsers : connectedUsers;
+          h += visibleConnected.length ? '<div class="grid-cards" style="margin-top:1rem">' + visibleConnected.map(function(u){return personCard(u,"connected");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">'+(state.peoplePresenceView==="active"?"No connected members are active right now.":"You are not connected with anyone yet.")+'</div>';
         } else if (view === "sent") {
           h += sentUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + sentUsers.map(function(u){return personCard(u,"sent");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You have not sent any connection requests.</div>';
         } else {
@@ -1849,6 +1886,7 @@ function homeHtml() {
         var action = el.getAttribute("data-action");
         var id = el.getAttribute("data-id");
         switch (action) {
+          case "close-group": state.openGroupId=null; render(); break;
           case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); break; }
           case "toggle-sidebar": { var shell = document.querySelector(".cc-shell"); if (shell && window.matchMedia("(max-width:900px)").matches) shell.classList.toggle("cc-mobile-nav-open"); break; }
           case "close-mobile-sidebar": { var mobileShell = document.querySelector(".cc-shell"); if (mobileShell) mobileShell.classList.remove("cc-mobile-nav-open"); break; }
@@ -1940,6 +1978,11 @@ function homeHtml() {
         if(accountMessage){state.chatThread="dm:"+accountMessage.getAttribute("data-account-message");state.tab="chat";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var thread=e.target.closest("[data-chat-thread]");
         if(thread){state.chatThread=thread.getAttribute("data-chat-thread");state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
+      });
+      document.addEventListener("change",function(e){
+        var filter=e.target&&e.target.getAttribute("data-discover-filter");
+        if(filter==="joined"){state.discoverJoinedOnly=!!e.target.checked;render();}
+        else if(filter==="faculty"){state.discoverFacultyOnly=!!e.target.checked;render();}
       });
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Enter") return;
@@ -2044,6 +2087,12 @@ function homeHtml() {
       document.addEventListener("click", function (e) {
         var peopleView = e.target.closest("[data-people-view]");
         if (peopleView) { state.peopleView = peopleView.getAttribute("data-people-view"); render(); return; }
+        var presenceView=e.target.closest("[data-presence-view]");
+        if(presenceView){state.peoplePresenceView=presenceView.getAttribute("data-presence-view");render();return;}
+        var openGroup=e.target.closest("[data-open-group]");
+        if(openGroup&&!e.target.closest("button,a,input,label")){
+          state.openGroupId=Number(openGroup.getAttribute("data-open-group"));render();return;
+        }
         var el = e.target.closest("[data-pc]");
         if (!el) return;
         var id = Number(el.getAttribute("data-id"));
@@ -2052,10 +2101,12 @@ function homeHtml() {
           case "mode": pc.mode = pc.mode === "login" ? "register" : "login"; pc.error = ""; render(); break;
           case "auth": pc.open = null; pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name") }); break;
           case "logout": pc.open = null; pcAct("POST", "/api/auth/logout", {}); break;
-          case "join": pc.open = id; pcAct("POST", "/api/projects/join", { id: id }); break;
+          case "join": pc.openGroupId=id; pcAct("POST", "/api/projects/join", { id: id }); break;
+          case "approve": pcAct("POST", "/api/projects/approve", {id:id,username:el.getAttribute("data-username")}); break;
+          case "reject": pcAct("POST", "/api/projects/reject", {id:id,username:el.getAttribute("data-username")}); break;
           case "leave": pc.open = null; pcAct("POST", "/api/projects/leave", { id: id }); break;
           case "delete": pc.open = null; pcAct("POST", "/api/projects/delete", { id: id }); break;
-          case "open": pc.open = id; state.chatThread = "group:" + id; state.chatMobileOpen = true; state.tab = "chat"; render(); pcAct("POST", "/api/messenger/read", {thread:state.chatThread}); break;
+          case "open": pc.openGroupId=id; state.tab="discover"; render(); break;
           case "back": state.chatMobileOpen = false; render(); break;
           case "save": {
             var currentlySaved = (pc.savedPostIds || []).indexOf(id) >= 0;
@@ -2080,6 +2131,7 @@ function homeHtml() {
         if (b) b.click();
       });
       setInterval(function () { if (pc.me && !document.hidden) pcMessengerLoad(); }, 5000);
+      setInterval(function(){if(pc.me&&!document.hidden)apiCall("POST","/api/presence",{}).then(function(s){pcApply(s);}).catch(function(){});},25000);
       var TABS = [["home", "Home"], ["discover", "Discover"], ["people", "People"], ["chat", "Chat"], ["activity", "Activity"], ["profile", "Profile"]];
       function authPageHtml() {
         var registering = pc.mode === "register";
