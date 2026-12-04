@@ -46,6 +46,7 @@ public final class ProjectApi {
     private final Map<String, Set<String>> connections = new HashMap<>();
     // Sender username -> usernames who have received a pending connection request.
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
+    private final Map<String, Long> lastSeen = new HashMap<>();
     private static final class Profile {
         String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
@@ -93,7 +94,7 @@ public final class ProjectApi {
     }
 
     public static boolean handles(String path) {
-        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/connections") || path.startsWith("/api/connections/");
+        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/");
     }
 
     /** True only when the supplied session token belongs to a logged-in account. */
@@ -126,6 +127,12 @@ public final class ProjectApi {
             return new Result(stateJson(null), null, true);
         }
         String me = accounts.usernameFor(token);
+        if (me != null) lastSeen.put(me, System.currentTimeMillis());
+        if (path.equals("/api/presence")) {
+            if (me == null) throw new CampusException(401, "Log in first.");
+            lastSeen.put(me, System.currentTimeMillis());
+            return new Result(stateJson(me), null, false);
+        }
         if (method.equals("POST") && path.equals("/api/auth/change-password")) {
             if (me == null) throw new CampusException(401, "Log in first.");
             accounts.changePassword(me, token, rawString(data,"oldPassword"), rawString(data,"newPassword"));
@@ -289,7 +296,8 @@ public final class ProjectApi {
             if (!uf) b.append(','); uf = false;
             b.append("{\"username\":").append(Json.quote(username))
              .append(",\"name\":").append(Json.quote(publicName(username)))
-             .append(",\"profile\":").append(profiles.containsKey(username) ? profiles.get(username).toPublicJson() : "null").append('}');
+             .append(",\"profile\":").append(profiles.containsKey(username) ? profiles.get(username).toPublicJson() : "null")
+             .append(",\"online\":").append(System.currentTimeMillis() - lastSeen.getOrDefault(username, 0L) < 90000L).append('}');
         }
         b.append("],\"directThreads\":[");
         java.util.LinkedHashSet<String> contacts = new java.util.LinkedHashSet<>();
@@ -400,13 +408,30 @@ public final class ProjectApi {
             }
             case "/api/projects/join": {
                 Project group=find(data);
-                group.join(me);
-                readTimes.put(me+":group:"+group.getId(),System.currentTimeMillis());
+                group.requestJoin(me);
+                break;
+            }
+            case "/api/projects/approve": {
+                Project group=find(data);
+                String applicant=Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT);
+                if (!accounts.exists(applicant)) throw new CampusException("That account no longer exists.");
+                group.approveRequest(me, applicant);
+                readTimes.put(applicant+":group:"+group.getId(),System.currentTimeMillis());
+                break;
+            }
+            case "/api/projects/reject": {
+                Project group=find(data);
+                group.rejectRequest(me, Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT));
                 break;
             }
             case "/api/projects/leave":
                 find(data).leave(me);
                 break;
+            case "/api/projects/cancel-request": {
+                Project group=find(data);
+                group.rejectRequest(group.getOwner(), me);
+                break;
+            }
             case "/api/projects/delete": {
                 Project p = find(data);
                 if (!p.isOwner(me)) {
