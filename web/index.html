@@ -1199,7 +1199,7 @@ function homeHtml() {
         h+='<div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button><button class="pill-toggle" data-action="filter-type" data-type="my" aria-pressed="'+(state.typeFilter==="my")+'">My Posts <span>'+counts.my+'</span></button>';
         ALL_TYPES.forEach(function(t){h+='<button class="pill-toggle" data-action="filter-type" data-type="'+t+'" aria-pressed="'+(state.typeFilter===t)+'">'+esc(TYPE_LABEL[t])+' <span>'+counts[t]+'</span></button>';});
         h+='</div><div class="discover-result-count">'+posts.length+' results</div></div>';
-        if(!pc.me)h+='<div class="card-empty discover-empty"><strong>Log in to explore</strong><p>Sign in to view and join campus opportunities.</p></div>';
+        if(!pc.me && !pc.guest)h+='<div class="card-empty discover-empty"><strong>Log in to explore</strong><p>Sign in to view and join campus opportunities.</p></div>';
         else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(state.typeFilter==="my"?'No posts from you yet':(allPosts.length?'No matching opportunities':'No opportunities yet'))+'</strong><p>'+(state.typeFilter==="my"?'Your posts will appear here.':(allPosts.length?'Try another search or category.':'Explore opportunities posted by your campus community.'))+'</p></div>';
         else h+='<div class="grid-cards discover-grid">'+posts.map(groupPostCardHtml).join('')+'</div>';
         return h+'</section>';
@@ -1834,6 +1834,14 @@ function homeHtml() {
       });
 
       document.addEventListener("click", function (e) {
+        if (pc.guest) {
+          var blocked = e.target.closest("[data-pc], [data-chat-thread], [data-messenger-send], [data-open-dm], [data-account-message]");
+          var guestAction = e.target.closest("[data-action]");
+          var allowed = guestAction && ["guest-login","guest-exit","filter-type","goto","dismiss-error"].indexOf(guestAction.getAttribute("data-action")) >= 0;
+          if (blocked || (guestAction && !allowed)) { e.preventDefault(); e.stopImmediatePropagation(); alert("Please sign in or create an account to use this feature."); return; }
+          if (guestAction && guestAction.getAttribute("data-action")==="guest-login") { pc.guest=false; render(); return; }
+          if (guestAction && guestAction.getAttribute("data-action")==="guest-exit") { pc.guest=false; pc.sig=""; state.tab="discover"; render(); return; }
+        }
         var el = e.target.closest("[data-action]");
         if (!el) return;
         var action = el.getAttribute("data-action");
@@ -1948,7 +1956,7 @@ function homeHtml() {
       /* ================= Render ================= */
 
       /* ================= Project chat (real accounts, members only) ================= */
-      var pc = { loaded: false, me: null, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
+      var pc = { loaded: false, me: null, guest: false, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
       function pcTime(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
       function pcFind(id) { return pc.projects.filter(function (p) { return p.id === id; })[0]; }
       function pcRoom(p, inlineMode) {
@@ -1972,6 +1980,12 @@ function homeHtml() {
         render();
       }
       function pcLoad() { apiCall("GET", "/api/projects").then(function (s) { pcApply(s); if (pc.me) pcMessengerLoad(); }).catch(function () { pc.loaded = true; pc.error = "Could not connect to the sign-in service."; render(); }); }
+      function enterGuestMode() {
+        apiCall("GET", "/api/projects").then(function (s) {
+          pc.guest = true; pc.me = null; pc.profile = null; pc.messenger = {publicMessages:[],directThreads:[]};
+          state.tab = "discover"; state.typeFilter = "all"; pcApply(s, true);
+        }).catch(function(){ alert("Guest preview is temporarily unavailable. Please try again."); });
+      }
       // Project/group messages are stored in /api/projects, separate from Messenger inbox data.
       function pcProjectsRefresh() {
         if (!pc.me || document.visibilityState === "hidden") return;
@@ -2075,7 +2089,8 @@ function homeHtml() {
           (registering ? '<input class="auth-field" id="pc-name" placeholder="Your full name" autocomplete="name" required maxlength="80" />' : '') +
           '<input class="auth-field" id="pc-pass" type="password" placeholder="Password (at least 6 characters)" autocomplete="' + (registering ? 'new-password' : 'current-password') + '" required minlength="6" />' +
           '<button class="auth-submit" type="submit">' + (registering ? 'Create account →' : 'Log in →') + '</button></form>' +
-          '<button class="auth-switch" type="button" data-pc="mode">' + (registering ? 'Already have an account? Log in' : 'New to CampusConnect? Create an account') + '</button></div></section>';
+          '<button class="auth-switch" type="button" data-pc="mode">' + (registering ? 'Already have an account? Log in' : 'New to CampusConnect? Create an account') + '</button>' +
+          (!registering ? '<button class="auth-switch" type="button" data-action="guest-login" style="margin-top:.5rem;color:#fff;font-weight:700">Continue as Guest →</button>' : '') + '</div></section>';
       }
       function renderNav() {
         var nav = document.getElementById("bottom-nav");
@@ -2092,13 +2107,14 @@ function homeHtml() {
       function render() {
         var app = document.getElementById("app");
         if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo">✦</div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
-        if (!pc.me) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
+        if (!pc.me && !pc.guest) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
         document.body.classList.remove("auth-mode");
         var h = "";
         if (state.actionError) {
           h += '<p class="alert-bar" role="alert">' + esc(state.actionError) + ' <button type="button" style="text-decoration:underline" data-action="dismiss-error">Dismiss</button></p>';
         }
-        if (state.tab === "home") h += homeHtml();
+        if (pc.guest) { state.tab = "discover"; h += discoverHtml(); }
+        else if (state.tab === "home") h += homeHtml();
         else if (state.tab === "discover") h += discoverHtml();
         else if (state.tab === "people") h += peopleHtml();
         else if (state.tab === "chat") h += chatHtml();
@@ -2106,10 +2122,10 @@ function homeHtml() {
         else if (state.tab === "activity") h += activityHtml() + badgesHtml();
         else if (state.tab === "profile") h += profileHtml();
         var chatUnreadCount = state.tab === "chat" ? 0 : ((pc.messenger.publicUnread||0) + (pc.messenger.directThreads||[]).reduce(function(n,t){return n+(t.unread||0);},0) + (pc.messenger.groupUnread||[]).reduce(function(n,t){return n+(t.count||0);},0));
-        var sideItems = [["home","⌂","Home"],["discover","⌕","Discover"],["people","♧","People"],["chat","◌","Chat"],["activity","✦","Activity"],["profile","◎","Profile"]];
+        var sideItems = pc.guest ? [["discover","⌕","Discover"]] : [["home","⌂","Home"],["discover","⌕","Discover"],["people","♧","People"],["chat","◌","Chat"],["activity","✦","Activity"],["profile","◎","Profile"]];
         var sideNav = sideItems.map(function(item){return '<button type="button" data-action="goto" data-tab="'+item[0]+'" aria-label="'+item[2]+'" title="'+item[2]+'"'+(state.tab===item[0]?' aria-current="page"':'')+'><span class="cc-side-icon" aria-hidden="true">'+item[1]+'</span><span>'+item[2]+'</span>'+(item[0]==="chat"&&chatUnreadCount>0?'<span class="nav-badge">'+chatUnreadCount+'</span>':'')+'</button>';}).join("");
-        var displayName = pc.me.name || pc.me.username || "Student";
-        app.innerHTML = '<div class="cc-shell"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="home" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark" aria-hidden="true">C</span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav><button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button><div class="cc-sidebar-foot">Your campus community<br />Find collaborators. Build together.</div><button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button></aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>Signed in as</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div></div>'+h+'</section></div>';
+        var displayName = pc.guest ? "Guest" : (pc.me.name || pc.me.username || "Student");
+        app.innerHTML = '<div class="cc-shell"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="'+(pc.guest?'discover':'home')+'" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark" aria-hidden="true">C</span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav>'+(pc.guest?'':'<button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button>')+'<div class="cc-sidebar-foot">'+(pc.guest?'Guest access · Read only':'Your campus community<br />Find collaborators. Build together.')+'</div>'+(pc.guest?'<button type="button" class="cc-side-logout" data-action="guest-exit"><span aria-hidden="true">↪</span><span>Sign in</span></button>':'<button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button>')</aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>'+(pc.guest?'Browsing as':'Signed in as')+'</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div></div>'+h+'</section></div>';
         var mainView = app.querySelector(".cc-main");
         if (mainView && state.navTransition) { mainView.classList.add("cc-page-enter"); state.navTransition = false; }
         renderNav();
