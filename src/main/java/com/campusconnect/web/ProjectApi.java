@@ -44,6 +44,8 @@ public final class ProjectApi {
     private final Map<String, String> reports = new HashMap<>();
     private final Map<String, Long> readTimes = new HashMap<>();
     private final Map<String, Set<String>> connections = new HashMap<>();
+    // Sender username -> usernames who have received a pending connection request.
+    private final Map<String, Set<String>> connectionRequests = new HashMap<>();
     private static final class Profile {
         String name="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
@@ -91,7 +93,7 @@ public final class ProjectApi {
     }
 
     public static boolean handles(String path) {
-        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/connections") || path.equals("/api/connections/toggle");
+        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/connections") || path.startsWith("/api/connections/");
     }
 
     /** True only when the supplied session token belongs to a logged-in account. */
@@ -130,25 +132,49 @@ public final class ProjectApi {
             return new Result(stateJson(me), null, false);
         }
         if (path.equals("/api/profile")) return routeProfile(method, data, me);
-        if (path.equals("/api/connections") || path.equals("/api/connections/toggle")) return routeConnections(method,data,me);
+        if (path.equals("/api/connections") || path.startsWith("/api/connections/")) return routeConnections(method,path,data,me);
         if (path.equals("/api/messenger") || path.startsWith("/api/messenger/")) return routeMessenger(method, path, data, me);
         return routeProjects(method, path, data, me);
     }
 
 
 
-    private synchronized Result routeConnections(String method, Map<String,Object> data, String me) throws CampusException {
-        if (me==null) throw new CampusException(401,"Log in first.");
-        if (method.equals("GET")) return new Result(stateJson(me),null,false);
-        if (!method.equals("POST")) throw new CampusException(404,"Not found.");
-        String other=Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT);
-        if(other.isEmpty() || other.equals(me) || !accounts.exists(other)) throw new CampusException("Choose a valid student account.");
-        boolean connect=Boolean.TRUE.equals(data.get("connect"));
-        Set<String> mine=connections.computeIfAbsent(me,k->new HashSet<>());
-        Set<String> theirs=connections.computeIfAbsent(other,k->new HashSet<>());
-        if(connect){mine.add(other);theirs.add(me);} else {mine.remove(other);theirs.remove(me);}
+    private synchronized Result routeConnections(String method, String path, Map<String,Object> data, String me) throws CampusException {
+        if (me == null) throw new CampusException(401, "Log in first.");
+        if (method.equals("GET")) return new Result(stateJson(me), null, false);
+        if (!method.equals("POST")) throw new CampusException(404, "Not found.");
+
+        String other = Json.getString(data, "username").toLowerCase(java.util.Locale.ROOT);
+        if (other.isEmpty() || other.equals(me) || !accounts.exists(other))
+            throw new CampusException("Choose a valid student account.");
+
+        Set<String> mine = connections.computeIfAbsent(me, k -> new HashSet<>());
+        Set<String> theirs = connections.computeIfAbsent(other, k -> new HashSet<>());
+        Set<String> outgoing = connectionRequests.computeIfAbsent(me, k -> new HashSet<>());
+        Set<String> incomingFromOther = connectionRequests.computeIfAbsent(other, k -> new HashSet<>());
+
+        if (path.equals("/api/connections/request") || (path.equals("/api/connections/toggle") && Boolean.TRUE.equals(data.get("connect")))) {
+            if (mine.contains(other)) throw new CampusException("You are already connected.");
+            if (outgoing.contains(other)) throw new CampusException("Connection request already sent.");
+            outgoing.add(other);
+        } else if (path.equals("/api/connections/accept")) {
+            if (!incomingFromOther.remove(me)) throw new CampusException("There is no pending request from this student.");
+            mine.add(other);
+            theirs.add(me);
+            outgoing.remove(other);
+        } else if (path.equals("/api/connections/cancel") || (path.equals("/api/connections/toggle") && Boolean.FALSE.equals(data.get("connect")))) {
+            outgoing.remove(other);
+        } else if (path.equals("/api/connections/decline")) {
+            incomingFromOther.remove(me);
+        } else if (path.equals("/api/connections/remove")) {
+            mine.remove(other);
+            theirs.remove(me);
+        } else {
+            throw new CampusException(404, "Unknown connection action.");
+        }
+
         markDirty();
-        return new Result(stateJson(me),null,false);
+        return new Result(stateJson(me), null, false);
     }
 
     private synchronized Result routeProfile(String method, Map<String,Object> data, String me) throws CampusException {
@@ -439,6 +465,10 @@ public final class ProjectApi {
             sb.append(own == null ? "null" : own.toJson());
             sb.append(",\"savedPostIds\":").append(integerArray(savedPosts.getOrDefault(me, java.util.Collections.emptySet())));
             sb.append(",\"connections\":").append(Json.strings(new ArrayList<>(connections.getOrDefault(me, java.util.Collections.emptySet()))));
+            sb.append(",\"sentRequests\":").append(Json.strings(new ArrayList<>(connectionRequests.getOrDefault(me, java.util.Collections.emptySet()))));
+            List<String> received = new ArrayList<>();
+            for (Map.Entry<String,Set<String>> entry : connectionRequests.entrySet()) if (entry.getValue().contains(me)) received.add(entry.getKey());
+            sb.append(",\"receivedRequests\":").append(Json.strings(received));
         }
         return sb.append('}').toString();
     }
@@ -456,6 +486,9 @@ public final class ProjectApi {
         sb.append("},\"connections\":{");
         boolean connectionFirst=true;
         for(Map.Entry<String,Set<String>> entry:connections.entrySet()) { if(!connectionFirst) sb.append(','); connectionFirst=false; sb.append(Json.quote(entry.getKey())).append(':').append(Json.strings(new ArrayList<>(entry.getValue()))); }
+        sb.append("},\"connectionRequests\":{");
+        boolean requestFirst=true;
+        for(Map.Entry<String,Set<String>> entry:connectionRequests.entrySet()) { if(!requestFirst) sb.append(','); requestFirst=false; sb.append(Json.quote(entry.getKey())).append(':').append(Json.strings(new ArrayList<>(entry.getValue()))); }
         sb.append("},\"readTimes\":{");
         boolean readFirst=true;
         for(Map.Entry<String,Long> entry:readTimes.entrySet()) { if(!readFirst) sb.append(','); readFirst=false; sb.append(Json.quote(entry.getKey())).append(':').append(entry.getValue()); }
@@ -576,6 +609,10 @@ public final class ProjectApi {
             if(connectionData instanceof Map) for(Map.Entry<?,?> entry:((Map<?,?>)connectionData).entrySet())
                 if(entry.getKey() instanceof String && entry.getValue() instanceof List)
                     connections.put((String)entry.getKey(),new HashSet<>(Json.getStrings(java.util.Collections.<String,Object>singletonMap("v",entry.getValue()),"v",5000,40)));
+            Object requestData=root.get("connectionRequests");
+            if(requestData instanceof Map) for(Map.Entry<?,?> entry:((Map<?,?>)requestData).entrySet())
+                if(entry.getKey() instanceof String && entry.getValue() instanceof List)
+                    connectionRequests.put((String)entry.getKey(),new HashSet<>(Json.getStrings(java.util.Collections.<String,Object>singletonMap("v",entry.getValue()),"v",5000,40)));
             Object readData=root.get("readTimes");
             if(readData instanceof Map) for(Map.Entry<?,?> entry:((Map<?,?>)readData).entrySet())
                 if(entry.getKey() instanceof String && entry.getValue() instanceof Double)
