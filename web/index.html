@@ -1915,8 +1915,7 @@ function homeHtml() {
             break;
           }
         }
-      });
-
+      }, true);
       document.addEventListener("input", function (e) {
         var bind = e.target.getAttribute && e.target.getAttribute("data-bind");
         if (bind === "search" || bind === "peopleSearch") {
