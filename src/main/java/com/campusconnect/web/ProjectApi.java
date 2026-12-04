@@ -47,13 +47,13 @@ public final class ProjectApi {
     // Sender username -> usernames who have received a pending connection request.
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
     private static final class Profile {
-        String name="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
+        String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
         String toJson() {
-            return "{\"name\":"+Json.quote(name)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
         String toPublicJson() {
-            return "{\"name\":"+Json.quote(name)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
     }
 
@@ -184,6 +184,8 @@ public final class ProjectApi {
         Profile p = new Profile();
         p.name = clean(Json.getString(data,"name"),80);
         if (p.name.isEmpty()) throw new CampusException("Add your name first.");
+        p.handle = clean(Json.getString(data,"handle"),30);
+        if (!p.handle.isEmpty() && !p.handle.matches("[A-Za-z0-9._]{3,30}")) throw new CampusException("Username must be 3-30 characters and use only letters, numbers, dots or underscores.");
         p.university = clean(Json.getString(data,"university"),100);
         p.department = clean(Json.getString(data,"department"),80);
         p.year = clean(Json.getString(data,"year"),40);
@@ -196,8 +198,8 @@ public final class ProjectApi {
         p.lookingFor = Json.getStrings(data,"lookingFor",10,60);
         String avatar = Json.getString(data,"avatar");
         if (!avatar.isEmpty()) {
-            if (!(avatar.startsWith("data:image/png;base64,") || avatar.startsWith("data:image/jpeg;base64,") || avatar.startsWith("data:image/webp;base64,")) || avatar.length() > 420000)
-                throw new CampusException("Profile photo must be PNG, JPG or WEBP and smaller than 300 KB.");
+            if (!(avatar.startsWith("data:image/png;base64,") || avatar.startsWith("data:image/jpeg;base64,") || avatar.startsWith("data:image/webp;base64,")) || avatar.length() > 700000)
+                throw new CampusException("Profile photo must be PNG, JPG or WEBP and smaller than 500 KB.");
             p.avatar = avatar;
         } else if (profiles.containsKey(me)) p.avatar = profiles.get(me).avatar;
         profiles.put(me,p);
@@ -624,7 +626,7 @@ public final class ProjectApi {
                 for(Map.Entry<?,?> entry: ((Map<?,?>)profileData).entrySet()) {
                     if(entry.getKey() instanceof String && entry.getValue() instanceof Map) {
                         Map<String,Object> m=(Map<String,Object>)entry.getValue(); Profile p=new Profile();
-                        p.name=Json.getString(m,"name"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
+                        p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
                         p.year=Json.getString(m,"year"); p.bio=Json.getString(m,"bio"); p.github=Json.getString(m,"github");
                         p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.avatar=Json.getString(m,"avatar");
                         p.skills=Json.getStrings(m,"skills",20,50); p.interests=Json.getStrings(m,"interests",20,50); p.lookingFor=Json.getStrings(m,"lookingFor",10,60);
