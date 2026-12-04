@@ -1,0 +1,12 @@
+# compiled classes
+out/
+*.class
+
+# saved user data (accounts, chats): never commit this
+data/
+
+# editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

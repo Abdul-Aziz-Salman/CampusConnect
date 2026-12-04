@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Compile
+        run: mkdir out && javac -Xlint:all -d out -sourcepath src/main/java src/main/java/com/campusconnect/Main.java
+      - name: Compile tests
+        run: javac -Xlint:all -cp out -d out -sourcepath src/test/java src/test/java/com/campusconnect/Tests.java
+      - name: Run tests
+        run: java -cp out com.campusconnect.Tests
+      - name: Check browser JavaScript syntax
+        run: |
+          python3 - <<'PY'
+          import re
+          html = open("web/index.html", encoding="utf-8").read()
+          scripts = re.findall(r"<script\b[^>]*>([\s\S]*?)</script>", html, re.I)
+          open("/tmp/campusconnect-inline.js", "w", encoding="utf-8").write("\n".join(scripts))
+          PY
+          node --check /tmp/campusconnect-inline.js
