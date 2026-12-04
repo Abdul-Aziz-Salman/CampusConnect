@@ -452,13 +452,11 @@ public final class ProjectApi {
                     .append(",\"name\":").append(Json.quote(publicName(me))).append('}');
         }
         sb.append(",\"projects\":[");
-        if (me != null) {
-            for (int i = 0; i < projects.size(); i++) {
-                if (i > 0) {
-                    sb.append(',');
-                }
-                sb.append(projects.get(i).toJson(me, accounts));
+        for (int i = 0; i < projects.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
             }
+            sb.append(projects.get(i).toJson(me, accounts));
         }
         sb.append(']');
         if (me != null) {
