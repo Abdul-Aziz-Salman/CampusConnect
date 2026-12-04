@@ -164,12 +164,14 @@ public class Project {
                 .append(",\"isOwner\":").append(owner.equals(viewer))
                 .append(",\"members\":[");
         boolean first = true;
-        for (String m : members) {
-            if (!first) {
-                sb.append(',');
+        if (viewer != null) {
+            for (String m : members) {
+                if (!first) {
+                    sb.append(',');
+                }
+                first = false;
+                sb.append(Json.quote(accounts.displayName(m)));
             }
-            first = false;
-            sb.append(Json.quote(accounts.displayName(m)));
         }
         sb.append("],\"messages\":[");
         if (member) {
