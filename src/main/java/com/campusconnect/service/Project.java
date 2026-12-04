@@ -107,7 +107,11 @@ public class Project {
         pendingRequests.add(username);
     }
 
-    public synchronized void join(String username) throws CampusException { requestJoin(username); }
+    public synchronized void join(String username) throws CampusException {
+        if (members.contains(username)) throw new CampusException("You are already in this project.");
+        if (members.size() >= Math.min(MAX_MEMBERS, spots)) throw new CampusException("This post is full.");
+        members.add(username);
+    }
     public synchronized boolean hasPendingRequest(String username) { return username != null && pendingRequests.contains(username); }
     public synchronized void approveRequest(String ownerUsername, String applicant) throws CampusException {
         if (!owner.equals(ownerUsername)) throw new CampusException(403, "Only the post owner can approve requests.");
