@@ -1,0 +1,8 @@
+# Require the repository owner to review changes that can affect stored user data.
+# These review requests become enforceable when main requires CODEOWNERS review.
+* @Abdul-Aziz-Salman
+
+# Especially sensitive persistence and database files.
+ /database/ @Abdul-Aziz-Salman
+/src/main/java/com/campusconnect/service/SupabasePersistence.java @Abdul-Aziz-Salman
+/src/main/java/com/campusconnect/web/ProjectApi.java @Abdul-Aziz-Salman
