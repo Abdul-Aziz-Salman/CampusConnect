@@ -723,7 +723,8 @@
         search: "",
         typeFilter: "all",
         peopleSearch: "",
-        chatThread: "community",
+        peopleView: "connected",
+        chatThread: "public",
         chatMobileOpen: false,
         demoA: null,
         demoB: null,
@@ -1208,17 +1209,55 @@ function homeHtml() {
       }
 
             function peopleHtml() {
-        var accounts=(pc.messenger&&pc.messenger.users)||[], q=(state.peopleSearch||"").toLowerCase();
-        var visible=accounts.filter(function(u){var p=u.profile||{};return [u.name,u.username,p.university,p.department,(p.skills||[]).join(" "),(p.interests||[]).join(" ")].join(" ").toLowerCase().indexOf(q)>=0;});
-        var h='<section class="tab-panel" aria-label="CampusConnect members"><div class="section-head"><div><h2>People</h2><p class="hero-sub" style="margin:.2rem 0 0">Find registered students by name, university or skill.</p></div><span class="count">'+accounts.length+' members</span></div>';
-        h+='<input class="input" style="margin-top:.75rem" aria-label="Search students" data-bind="peopleSearch" placeholder="Search name, university, department or skill…" value="'+esc(state.peopleSearch)+'" />';
-        if(!visible.length)h+='<div class="card-empty" style="margin-top:1rem">'+(accounts.length?'No matching members found.':'No other students have registered yet.')+'</div>';
-        else h+='<div class="grid-cards" style="margin-top:1rem">'+visible.map(function(u){
-          var p=u.profile||{}, pic=p.avatar?'<img src="'+esc(p.avatar)+'" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
-          var connected=(pc.connections||[]).indexOf(u.username)>=0;
-          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">'+pic+'<div style="min-width:0;flex:1"><strong>'+esc(u.name)+'</strong><p class="t-sub">@'+esc(u.username)+'</p></div></div>'+(p.university||p.department?'<p class="t-sub" style="margin-top:.6rem">'+esc([p.department,p.university].filter(Boolean).join(' · '))+'</p>':'')+((p.skills||[]).length?'<div class="chip-row" style="margin-top:.6rem">'+p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('')+'</div>':'')+(p.bio?'<p style="font-size:.85rem;margin-top:.6rem">'+esc(p.bio)+'</p>':'')+'<div class="actions-row" style="margin-top:.7rem"><button type="button" class="btn-ghost" data-pc="connect" data-id="'+esc(u.username)+'" data-connected="'+connected+'">'+(connected?'Connected ✓':'Connect')+'</button><button type="button" class="btn-primary" data-chat-thread="dm:'+esc(u.username)+'">Message</button></div></article>';
-        }).join('')+'</div>';
-        return h+'</section>';
+        var accounts = (pc.messenger && pc.messenger.users) || [];
+        var q = (state.peopleSearch || "").toLowerCase();
+        var connected = pc.connections || [];
+        var sent = pc.sentRequests || [];
+        var received = pc.receivedRequests || [];
+        var view = state.peopleView || "connected";
+        function matches(u) {
+          var p = u.profile || {};
+          return [u.name, u.username, p.university, p.department, (p.skills || []).join(" "), (p.interests || []).join(" ")].join(" ").toLowerCase().indexOf(q) >= 0;
+        }
+        function personCard(u, action) {
+          var p = u.profile || {};
+          var pic = p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover">' : '<span class="inbox-avatar">' + esc((u.name || u.username).slice(0,1).toUpperCase()) + '</span>';
+          var controls = '';
+          if (action === "connected") controls = '<span class="chip chip-teal">Connected</span>';
+          else if (action === "sent") controls = '<button type="button" class="btn-ghost" data-pc="cancel-request" data-id="' + esc(u.username) + '">Cancel request</button>';
+          else if (action === "incoming") controls = '<button type="button" class="btn-primary" data-pc="accept-request" data-id="' + esc(u.username) + '">Accept</button><button type="button" class="btn-ghost" data-pc="decline-request" data-id="' + esc(u.username) + '">Decline</button>';
+          else controls = '<button type="button" class="btn-primary" data-pc="request" data-id="' + esc(u.username) + '">Connect</button>';
+          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(u.username) + '</p></div></div>' +
+            (p.university || p.department ? '<p class="t-sub" style="margin-top:.6rem">' + esc([p.department,p.university].filter(Boolean).join(' · ')) + '</p>' : '') +
+            ((p.skills || []).length ? '<div class="chip-row" style="margin-top:.6rem">' + p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('') + '</div>' : '') +
+            (p.bio ? '<p style="font-size:.85rem;margin-top:.6rem">' + esc(p.bio) + '</p>' : '') +
+            '<div class="actions-row" style="margin-top:.7rem">' + controls + '<button type="button" class="btn-ghost" data-chat-thread="dm:' + esc(u.username) + '">Message</button></div></article>';
+        }
+        function findUsers(names) { return names.map(function(name){return accounts.filter(function(u){return u.username===name;})[0];}).filter(function(u){return !!u && matches(u);}); }
+        var connectedUsers = findUsers(connected);
+        var sentUsers = findUsers(sent);
+        var incomingUsers = findUsers(received);
+        var connectedSet = connected.slice();
+        var pendingSet = sent.concat(received);
+        var availableUsers = accounts.filter(function(u){return connectedSet.indexOf(u.username)<0 && pendingSet.indexOf(u.username)<0 && matches(u);});
+        var h = '<section class="tab-panel" aria-label="CampusConnect members"><div class="section-head"><div><h2>People</h2><p class="hero-sub" style="margin:.2rem 0 0">Connect with students and start a conversation.</p></div><span class="count">' + accounts.length + ' members</span></div>';
+        h += '<input class="input" style="margin-top:.75rem" aria-label="Search students" data-bind="peopleSearch" placeholder="Search name, university, department or skill…" value="' + esc(state.peopleSearch) + '" />';
+        h += '<div class="chip-row" style="margin-top:1rem;gap:.5rem">' +
+          '<button type="button" class="' + (view==="connected"?"btn-primary":"btn-ghost") + '" data-people-view="connected">Connected (' + connected.length + ')</button>' +
+          '<button type="button" class="' + (view==="available"?"btn-primary":"btn-ghost") + '" data-people-view="available">Available People (' + availableUsers.length + ')</button>' +
+          '<button type="button" class="' + (view==="sent"?"btn-primary":"btn-ghost") + '" data-people-view="sent">Sent Requests (' + sent.length + ')</button></div>';
+        if (view === "connected") {
+          h += connectedUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + connectedUsers.map(function(u){return personCard(u,"connected");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You are not connected with anyone yet.</div>';
+        } else if (view === "sent") {
+          h += sentUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + sentUsers.map(function(u){return personCard(u,"sent");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You have not sent any connection requests.</div>';
+        } else {
+          h += '<div style="margin-top:1rem"><h3 style="margin:0 0 .65rem">Incoming requests</h3>';
+          h += incomingUsers.length ? '<div class="grid-cards">' + incomingUsers.map(function(u){return personCard(u,"incoming");}).join('') + '</div>' : '<p class="t-sub">No incoming requests right now.</p>';
+          h += '</div><div style="margin-top:1.25rem"><h3 style="margin:0 0 .65rem">Available People</h3>';
+          h += availableUsers.length ? '<div class="grid-cards">' + availableUsers.map(function(u){return personCard(u,"available");}).join('') + '</div>' : '<div class="card-empty">No other available students found.</div>';
+          h += '</div>';
+        }
+        return h + '</section>';
       }
 
       /* ---------- Chat ---------- */
@@ -1260,28 +1299,52 @@ function homeHtml() {
         return '<span class="cc-chat-avatar cc-chat-avatar-fallback" style="width:' + size + 'px;height:' + size + 'px">' + esc((name || "S").trim().slice(0,1).toUpperCase()) + '</span>';
       }
       function chatHtml() {
-        var joined = (pc.projects || []).filter(function(p){ return !!p.isMember; });
-        var threads = [{key:"public", title:"Public Chat", sub:"Everyone on CampusConnect", kind:"public", unread:pc.messenger.publicUnread||0}];
-        joined.forEach(function(p){ var u=(pc.messenger.groupUnread||[]).filter(function(x){return x.id===p.id;})[0]; threads.push({key:"group:"+p.id,title:p.title,sub:"Group · "+p.memberCount+" members",kind:"group",project:p,unread:u?u.count:0}); });
-        (pc.messenger.directThreads || []).forEach(function(t){ threads.push({key:"dm:"+t.username,title:t.name,sub:"Direct message",kind:"dm",thread:t,unread:t.unread||0}); });
-        var requestedThread = state.chatThread;
-        if (requestedThread && requestedThread.indexOf("dm:") === 0 && !threads.some(function(t){return t.key===requestedThread;})) {
-          var target = requestedThread.slice(3), user = (pc.messenger.users||[]).filter(function(u){return u.username===target;})[0];
-          if (user) threads.push({key:requestedThread,title:user.name,sub:"Direct message",kind:"dm",thread:{username:target,name:user.name,messages:[]}}); 
+        var users = pc.messenger.users || [];
+        var direct = (pc.messenger.directThreads || []).slice().sort(function(a,b) {
+          var at = a.messages && a.messages.length ? a.messages[a.messages.length-1].time : 0;
+          var bt = b.messages && b.messages.length ? b.messages[b.messages.length-1].time : 0;
+          return bt-at;
+        });
+        var messagedNames = direct.map(function(t){return t.username;});
+        var connectedOnly = (pc.connections || []).filter(function(name){return messagedNames.indexOf(name)<0;}).map(function(name) {
+          var user = users.filter(function(u){return u.username===name;})[0];
+          return user ? {username:user.username,name:user.name,messages:[],unread:0} : null;
+        }).filter(Boolean);
+        var threads = [{key:"public",title:"Public Messages",sub:"Campus-wide conversation",kind:"public",unread:pc.messenger.publicUnread||0,section:"public"}];
+        direct.forEach(function(t){threads.push({key:"dm:"+t.username,title:t.name,sub:"Previous conversation",kind:"dm",thread:t,unread:t.unread||0,section:"previous"});});
+        connectedOnly.forEach(function(t){threads.push({key:"dm:"+t.username,title:t.name,sub:"Connected student",kind:"dm",thread:t,unread:0,section:"connected"});});
+
+        // Keep project-group conversations reachable when opened from a project, without
+        // adding them to the three-section personal inbox requested here.
+        if (state.chatThread && state.chatThread.indexOf("group:")===0 && !threads.some(function(t){return t.key===state.chatThread;})) {
+          var groupId = Number(state.chatThread.slice(6));
+          var group = (pc.projects||[]).filter(function(p){return p.id===groupId && p.isMember;})[0];
+          if (group) threads.push({key:"group:"+group.id,title:group.title,sub:"Project group · "+group.memberCount+" members",kind:"group",project:group,unread:0,section:"group"});
         }
-        var activeKey = state.chatThread;
-        if (activeKey && !threads.some(function(t){return t.key===activeKey;})) activeKey=null;
+        var requestedThread = state.chatThread;
+        if (requestedThread && requestedThread.indexOf("dm:")===0 && !threads.some(function(t){return t.key===requestedThread;})) {
+          var target=requestedThread.slice(3), user=users.filter(function(u){return u.username===target;})[0];
+          if(user) threads.push({key:requestedThread,title:user.name,sub:"Direct message",kind:"dm",thread:{username:target,name:user.name,messages:[]},unread:0,section:"previous"});
+        }
+        var activeKey=state.chatThread;
+        if(activeKey && !threads.some(function(t){return t.key===activeKey;})) activeKey=null;
         var active=activeKey ? threads.filter(function(t){return t.key===activeKey;})[0] : null;
-        var h='<section class="tab-panel" aria-label="Messenger inbox"><div class="section-head"><div><h2>Chats</h2><p class="hero-sub" style="margin:.2rem 0 0">Public Chat, group chats and direct messages in one inbox.</p></div><span class="count">'+threads.length+' conversations</span></div>';
+        var h='<section class="tab-panel" aria-label="Messenger inbox"><div class="section-head"><div><h2>Chats</h2><p class="hero-sub" style="margin:.2rem 0 0">Public messages, previous conversations and your connections.</p></div><span class="count">'+threads.length+' conversations</span></div>';
         h+='<div class="chat-grid messenger-grid"><aside class="thread-list messenger-list'+(state.chatMobileOpen?' hide-mobile':'')+'"><ul>';
+        var lastSection="";
         threads.forEach(function(t){
+          if(t.section!==lastSection){
+            lastSection=t.section;
+            var label=t.section==="public"?"PINNED":t.section==="previous"?"PREVIOUSLY MESSAGED":t.section==="connected"?"YOUR CONNECTIONS":"PROJECT GROUP";
+            if(t.section!=="public") h+='<li style="list-style:none;padding:.8rem .75rem .35rem;font-size:.68rem;font-weight:800;letter-spacing:.1em;color:var(--dim)">'+label+'</li>';
+          }
           var last=t.kind==="public"?(pc.messenger.publicMessages||[]).slice(-1)[0]:(t.kind==="group"?(t.project.messages||[]).slice(-1)[0]:(t.thread.messages||[]).slice(-1)[0]);
           var avatarUser=t.kind==="dm"?t.thread.username:"";
           h+='<li><button type="button" class="thread-btn'+(activeKey===t.key?' active':'')+'" data-chat-thread="'+esc(t.key)+'">'+(t.kind==="dm"?messengerAvatar(avatarUser,t.title,false,44):'<span class="inbox-avatar">'+esc(t.title.slice(0,1).toUpperCase())+'</span>')+'<span style="min-width:0;flex:1"><span class="t-title">'+esc(t.title)+'</span><span class="t-sub">'+esc(t.sub)+'</span><span class="inbox-preview">'+(last?esc((last.name||last.from||"")+": "+last.body):"No messages yet")+'</span></span>'+(t.unread>0?'<span class="nav-badge">'+t.unread+'</span>':'')+'</button></li>';
         });
         h+='</ul></aside>';
-        if (!active) {
-          h+='<div class="thread-panel messenger-panel'+(state.chatMobileOpen?'':' hide-mobile')+'"><div class="inbox-empty" style="display:grid;place-items:center;min-height:420px;text-align:center"><div><div style="font-size:2rem;margin-bottom:.6rem">✉️</div><strong>Select a conversation</strong><p class="hero-sub">Choose Public Chat, a group, or a direct message from the inbox.</p></div></div></div></div></section>';
+        if(!active){
+          h+='<div class="thread-panel messenger-panel'+(state.chatMobileOpen?'':' hide-mobile')+'"><div class="inbox-empty" style="display:grid;place-items:center;min-height:420px;text-align:center"><div><div style="font-size:2rem;margin-bottom:.6rem">✉️</div><strong>Select a conversation</strong><p class="hero-sub">Choose Public Messages or a person from the inbox.</p></div></div></div></div></section>';
           return h;
         }
         h+='<div class="thread-panel messenger-panel'+(state.chatMobileOpen?'':' hide-mobile')+'">';
@@ -1298,7 +1361,7 @@ function homeHtml() {
         return h;
       }
 
-            /* ---------- Student Chat (Messages tab) ---------- */
+      /* ---------- Student Chat (Messages tab) ---------- */
       function demoStudent(which) {
         var id = which === "a" ? state.demoA : state.demoB;
         for (var i = 0; i < state.students.length; i++) if (state.students[i].id === id) return state.students[i];
@@ -1885,7 +1948,7 @@ function homeHtml() {
       /* ================= Render ================= */
 
       /* ================= Project chat (real accounts, members only) ================= */
-      var pc = { loaded: false, me: null, profile: null, projects: [], savedPostIds: [], connections: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
+      var pc = { loaded: false, me: null, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
       function pcTime(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
       function pcFind(id) { return pc.projects.filter(function (p) { return p.id === id; })[0]; }
       function pcRoom(p, inlineMode) {
@@ -1905,7 +1968,7 @@ function homeHtml() {
         var sig = JSON.stringify(s);
         pc.loaded = true;
         if (sig === pc.sig && !force) return;
-        pc.sig = sig; pc.me = s.me; pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || [];
+        pc.sig = sig; pc.me = s.me; pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
         render();
       }
       function pcLoad() { apiCall("GET", "/api/projects").then(function (s) { pcApply(s); if (pc.me) pcMessengerLoad(); }).catch(function () { pc.loaded = true; pc.error = "Could not connect to the sign-in service."; render(); }); }
@@ -1964,6 +2027,8 @@ function homeHtml() {
         }
       });
       document.addEventListener("click", function (e) {
+        var peopleView = e.target.closest("[data-people-view]");
+        if (peopleView) { state.peopleView = peopleView.getAttribute("data-people-view"); render(); return; }
         var el = e.target.closest("[data-pc]");
         if (!el) return;
         var id = Number(el.getAttribute("data-id"));
@@ -1985,11 +2050,11 @@ function homeHtml() {
           case "report":
             if (window.confirm("Report this post for moderator review?")) pcAct("POST", "/api/projects/report", { id:id, reason:"Please review this post." });
             break;
-          case "connect": {
-            var wasConnected=el.getAttribute("data-connected")==="true";
-            pcAct("POST","/api/connections/toggle",{username:rawId,connect:!wasConnected});
-            break;
-          }
+          case "request": pcAct("POST", "/api/connections/request", {username:rawId}); break;
+          case "accept-request": pcAct("POST", "/api/connections/accept", {username:rawId}); break;
+          case "decline-request": pcAct("POST", "/api/connections/decline", {username:rawId}); break;
+          case "cancel-request": pcAct("POST", "/api/connections/cancel", {username:rawId}); break;
+          case "disconnect": pcAct("POST", "/api/connections/remove", {username:rawId}); break;
           case "send": var body = pcVal("pc-msg"); if (body) { document.getElementById("pc-msg").value = ""; pcAct("POST", "/api/projects/send", { id: id, body: body }); } break;
         }
       });
