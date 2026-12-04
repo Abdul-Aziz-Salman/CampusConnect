@@ -1200,7 +1200,7 @@ function homeHtml() {
         } else if(q.isOwner) h+='<p class="t-sub" style="margin-top:1rem">No pending join requests.</p>';
         if(q.isMember||q.isOwner){
           h+='<div style="margin-top:1.25rem"><h3>Members</h3><div class="member-list">';
-          (q.memberUsernames||[]).forEach(function(username){
+          (q.memberUsernames||[]).slice().sort(function(a,b){return a.localeCompare(b);}).forEach(function(username){
             var u=(pc.messenger.users||[]).filter(function(x){return x.username===username;})[0];
             var name=username===pc.me.username?(pc.profile&&pc.profile.name||pc.me.name||username):(u?u.name:username);
             h+='<div class="member-row"><div><strong>'+esc(name)+'</strong><p class="t-sub">@'+esc(username)+(u&&u.online?' · Active now':'')+'</p></div>'+(username===pc.me.username?'<span class="chip chip-teal">You</span>':'<button class="btn-ghost" data-chat-thread="dm:'+esc(username)+'">Message</button>')+'</div>';
@@ -1258,7 +1258,7 @@ function homeHtml() {
           else if (action === "sent") controls = '<button type="button" class="btn-ghost" data-pc="cancel-request" data-id="' + esc(u.username) + '">Cancel request</button>';
           else if (action === "incoming") controls = '<button type="button" class="btn-primary" data-pc="accept-request" data-id="' + esc(u.username) + '">Accept</button><button type="button" class="btn-ghost" data-pc="decline-request" data-id="' + esc(u.username) + '">Decline</button>';
           else controls = '<button type="button" class="btn-primary" data-pc="request" data-id="' + esc(u.username) + '">Connect</button>';
-          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(p.handle || u.username) + '</p></div></div>' +
+          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(p.handle || u.username) + ' · <span style="color:' + (u.online ? '#34d399' : 'var(--dim)') + '">' + (u.online ? '● Active now' : '○ Offline') + '</span></p></div></div>' +
             (p.university || p.department ? '<p class="t-sub" style="margin-top:.6rem">' + esc([p.department,p.university].filter(Boolean).join(' · ')) + '</p>' : '') +
             ((p.skills || []).length ? '<div class="chip-row" style="margin-top:.6rem">' + p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('') + '</div>' : '') +
             (p.bio ? '<p style="font-size:.85rem;margin-top:.6rem">' + esc(p.bio) + '</p>' : '') +
