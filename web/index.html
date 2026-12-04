@@ -1185,21 +1185,22 @@ function homeHtml() {
 
       function discoverHtml() {
         var allPosts=pc.projects||[], q=(state.search||"").toLowerCase();
+        var myPosts=allPosts.filter(function(p){return !!p.isOwner;});
         var posts=allPosts.filter(function(p){
-          if(state.typeFilter!=="all" && p.type!==state.typeFilter)return false;
+          if(state.typeFilter==="my" && !p.isOwner)return false;
+          if(state.typeFilter!=="all" && state.typeFilter!=="my" && p.type!==state.typeFilter)return false;
           var searchable=[p.title,p.description,p.course,p.type,(p.skillsNeeded||[]).join(" "),(p.tags||[]).join(" ")].join(" ").toLowerCase();
           return !q || searchable.indexOf(q)>=0;
         });
-        var counts={all:allPosts.length};
+        var counts={all:allPosts.length,my:myPosts.length};
         ALL_TYPES.forEach(function(t){counts[t]=allPosts.filter(function(p){return p.type===t;}).length;});
-        var h=(pc.error?'<p class="alert-bar" role="alert">'+esc(pc.error)+'</p>':'')+'<section class="tab-panel discover-page" aria-label="Discover campus opportunities">';
-        h+='<header class="discover-hero"><div class="discover-hero-copy"><h1>Discover opportunities</h1><p>Find study groups, projects and research teams.</p></div><button type="button" class="btn-primary discover-create-btn" data-action="open-post-form">＋ Create post</button></header>';
+        var h='<section class="tab-panel discover-page" aria-label="Discover campus opportunities">';
         h+='<div class="discover-tools"><label class="discover-search"><span class="discover-search-icon" aria-hidden="true">⌕</span><input class="input" data-bind="search" aria-label="Search campus opportunities" placeholder="Search opportunities…" value="'+esc(state.search)+'"></label>';
-        h+='<div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button>';
+        h+='<div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button><button class="pill-toggle" data-action="filter-type" data-type="my" aria-pressed="'+(state.typeFilter==="my")+'">My Posts <span>'+counts.my+'</span></button>';
         ALL_TYPES.forEach(function(t){h+='<button class="pill-toggle" data-action="filter-type" data-type="'+t+'" aria-pressed="'+(state.typeFilter===t)+'">'+esc(TYPE_LABEL[t])+' <span>'+counts[t]+'</span></button>';});
         h+='</div><div class="discover-result-count">'+posts.length+' results</div></div>';
         if(!pc.me)h+='<div class="card-empty discover-empty"><strong>Log in to explore</strong><p>Sign in to view and join campus opportunities.</p></div>';
-        else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(allPosts.length?'No matching opportunities':'No opportunities yet')+'</strong><p>'+(allPosts.length?'Try another search or category.':'Create a post to get started.')+'</p>'+(allPosts.length?'':'<button type="button" class="btn-primary" data-action="open-post-form">Create post</button>')+'</div>';
+        else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(state.typeFilter==="my"?'No posts from you yet':(allPosts.length?'No matching opportunities':'No opportunities yet'))+'</strong><p>'+(state.typeFilter==="my"?'Your posts will appear here.':(allPosts.length?'Try another search or category.':'Explore opportunities posted by your campus community.'))+'</p></div>';
         else h+='<div class="grid-cards discover-grid">'+posts.map(groupPostCardHtml).join('')+'</div>';
         return h+'</section>';
       }
@@ -2093,7 +2094,7 @@ function homeHtml() {
         if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo">✦</div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
         if (!pc.me) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
         document.body.classList.remove("auth-mode");
-        var h = state.tab === "discover" ? heroHtml() : "";
+        var h = "";
         if (state.actionError) {
           h += '<p class="alert-bar" role="alert">' + esc(state.actionError) + ' <button type="button" style="text-decoration:underline" data-action="dismiss-error">Dismiss</button></p>';
         }
