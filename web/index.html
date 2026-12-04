@@ -1223,7 +1223,7 @@ function homeHtml() {
           else if (action === "sent") controls = '<button type="button" class="btn-ghost" data-pc="cancel-request" data-id="' + esc(u.username) + '">Cancel request</button>';
           else if (action === "incoming") controls = '<button type="button" class="btn-primary" data-pc="accept-request" data-id="' + esc(u.username) + '">Accept</button><button type="button" class="btn-ghost" data-pc="decline-request" data-id="' + esc(u.username) + '">Decline</button>';
           else controls = '<button type="button" class="btn-primary" data-pc="request" data-id="' + esc(u.username) + '">Connect</button>';
-          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(u.username) + '</p></div></div>' +
+          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(p.handle || u.username) + '</p></div></div>' +
             (p.university || p.department ? '<p class="t-sub" style="margin-top:.6rem">' + esc([p.department,p.university].filter(Boolean).join(' · ')) + '</p>' : '') +
             ((p.skills || []).length ? '<div class="chip-row" style="margin-top:.6rem">' + p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('') + '</div>' : '') +
             (p.bio ? '<p style="font-size:.85rem;margin-top:.6rem">' + esc(p.bio) + '</p>' : '') +
