@@ -1149,7 +1149,7 @@ function homeHtml() {
       function groupPostCardHtml(q) {
         var labels = {study:"Study Group", project:"Project", research:"Research", club:"Club", opportunity:"Opportunity", faculty:"Research Partner Call"};
         var spots = Math.max(0, (q.spots || 10) - q.memberCount);
-        var h = '<article class="card discover-post-card">';
+        var h = '<article class="card discover-post-card" data-open-group="'+q.id+'">';
         h += '<div class="discover-card-top"><span class="post-type-label">' + esc(labels[q.type] || "Campus Post") + '</span><span class="discover-post-date">' + fmtDate(q.createdAt) + '</span></div>';
         h += '<h3 class="post-title">' + esc(q.title) + '</h3>';
         if (q.description) h += '<p class="post-desc">' + esc(q.description) + '</p>';
