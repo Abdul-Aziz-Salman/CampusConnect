@@ -147,6 +147,9 @@ public class Tests {
         check("outsider cannot write (403)", fails(() -> post(api, "/api/projects/send", "{\"id\":" + id + ",\"body\":\"hi\"}", bob.newToken), 403));
         check("outsider cannot delete (403)", fails(() -> post(api, "/api/projects/delete", "{\"id\":" + id + "}", bob.newToken), 403));
         post(api, "/api/projects/join", "{\"id\":" + id + "}", bob.newToken);
+        check("join request does not grant access before approval", api.route("GET", "/api/projects", obj("{}"), bob.newToken).json.contains("\"isPending\":true") && !api.route("GET", "/api/projects", obj("{}"), bob.newToken).json.contains("secret plan"));
+        check("only the owner can approve a join request", fails(() -> post(api, "/api/projects/approve", "{\"id\":" + id + ",\"username\":\"bob\"}", bob.newToken), 403));
+        post(api, "/api/projects/approve", "{\"id\":" + id + ",\"username\":\"bob\"}", amy.newToken);
         Thread.sleep(3);
         post(api, "/api/projects/send", "{\"id\":" + id + ",\"body\":\"New team update\"}", amy.newToken);
         check("joined group reports unread messages", api.route("GET", "/api/messenger", obj("{}"), bob.newToken).json.contains("\"id\":" + id + ",\"count\":1"));

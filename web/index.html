@@ -724,6 +724,10 @@
         typeFilter: "all",
         peopleSearch: "",
         peopleView: "connected",
+        peoplePresenceView: "all",
+        discoverJoinedOnly: false,
+        discoverFacultyOnly: false,
+        openGroupId: null,
         chatThread: "public",
         chatMobileOpen: false,
         demoA: null,
@@ -1071,7 +1075,7 @@
         var labels = {study:"Study Group", project:"Project", research:"Research", club:"Club", opportunity:"Opportunity", faculty:"Research Partner Call"};
         var opened = pc.open === q.id;
         var spots = Math.max(0, (q.spots || 10) - q.memberCount);
-        var h = '<article class="card discover-post-card">';
+        var h = '<article class="card discover-post-card" data-open-group="'+q.id+'">';
         h += '<div class="type-line"><span class="post-type-label">' + esc(labels[q.type] || "Campus Post") + '</span>';
         if (q.course) h += '<span style="color:var(--dim);font-size:.8rem">· ' + esc(q.course) + '</span>';
         h += '<span style="margin-left:auto;color:var(--dim);font-size:.78rem">' + fmtDate(q.createdAt) + '</span></div>';
@@ -1145,7 +1149,7 @@ function homeHtml() {
       function groupPostCardHtml(q) {
         var labels = {study:"Study Group", project:"Project", research:"Research", club:"Club", opportunity:"Opportunity", faculty:"Research Partner Call"};
         var spots = Math.max(0, (q.spots || 10) - q.memberCount);
-        var h = '<article class="card discover-post-card">';
+        var h = '<article class="card discover-post-card" data-open-group="'+q.id+'">';
         h += '<div class="discover-card-top"><span class="post-type-label">' + esc(labels[q.type] || "Campus Post") + '</span><span class="discover-post-date">' + fmtDate(q.createdAt) + '</span></div>';
         h += '<h3 class="post-title">' + esc(q.title) + '</h3>';
         if (q.description) h += '<p class="post-desc">' + esc(q.description) + '</p>';
@@ -1183,32 +1187,59 @@ function homeHtml() {
         return h;
       }
 
-      function discoverHtml() {
-        var allPosts=pc.projects||[], q=(state.search||"").toLowerCase();
-        var posts=allPosts.filter(function(p){
-          if(state.typeFilter!=="all" && p.type!==state.typeFilter)return false;
-          var text=[p.title,p.description,p.course,p.type,(p.skillsNeeded||[]).join(" "),(p.tags||[]).join(" ")].join(" ").toLowerCase();
-          return !q || text.indexOf(q)>=0;
-        });
-        var counts={all:allPosts.length};
-        ALL_TYPES.forEach(function(t){counts[t]=allPosts.filter(function(p){return p.type===t;}).length;});
-        var h=(pc.error?'<p class="alert-bar" role="alert">'+esc(pc.error)+'</p>':'')+'<section class="tab-panel discover-page" aria-label="Discover campus opportunities">';
-        h+='<header class="discover-hero"><div class="discover-hero-copy"><span class="discover-eyebrow"><span class="discover-eyebrow-dot"></span> CAMPUSCONNECT · DISCOVER</span><h1>Find your people.<br><span>Build something great.</span></h1><p>Discover study partners, project teammates and research opportunities across your campus.</p></div><div class="discover-hero-action"><div class="discover-hero-note"><span class="discover-note-icon" aria-hidden="true">✦</span><span>Have an idea or looking for a team?</span></div><button type="button" class="btn-primary discover-create-btn" data-action="open-post-form"><span aria-hidden="true">＋</span> Create a post</button></div><div class="discover-hero-orb" aria-hidden="true"></div></header>';
-        h+='<div class="discover-overview"><div class="discover-overview-item"><strong>'+allPosts.length+'</strong><span>Campus posts</span></div><div class="discover-overview-divider"></div><div class="discover-overview-item"><strong>'+counts.study+'</strong><span>Study groups</span></div><div class="discover-overview-divider"></div><div class="discover-overview-item"><strong>'+counts.project+'</strong><span>Projects</span></div><div class="discover-overview-divider"></div><div class="discover-overview-item"><strong>'+counts.research+'</strong><span>Research calls</span></div></div>';
-        if(!pc.profile)h+='<div class="callout profile-match-callout discover-profile-callout"><div><strong class="font-display">Get better matches</strong><p class="hero-sub" style="margin:.2rem 0 0">Create your profile once to help students find you by skills and interests.</p></div><button type="button" class="btn-primary" data-action="edit-profile">Complete your profile</button></div>';
-        h+='<div class="discover-explore"><div class="discover-section-heading"><div><span class="discover-section-kicker">EXPLORE</span><h2>Opportunities for you</h2><p>Search by topic or narrow things down by category.</p></div><span class="discover-result-count">'+posts.length+' <span>results</span></span></div>';
-        h+='<div class="discover-tools"><label class="discover-search"><span class="discover-search-icon" aria-hidden="true">⌕</span><input class="input" data-bind="search" aria-label="Search campus opportunities" placeholder="Try “Java”, “study group” or “UI design”…" value="'+esc(state.search)+'"></label>';
-        h+='<div class="discover-filter-area"><div class="discover-filter-heading"><span>Browse by category</span><span class="discover-filter-hint">Choose one to filter</span></div><div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button>';
-        ALL_TYPES.forEach(function(t){h+='<button class="pill-toggle" data-action="filter-type" data-type="'+t+'" aria-pressed="'+(state.typeFilter===t)+'">'+esc(TYPE_LABEL[t])+' <span>'+counts[t]+'</span></button>';});
-        h+='</div></div></div>';
-        if(!pc.me)h+='<div class="card-empty discover-empty"><strong>Welcome to Discover</strong><p>Please log in to explore and join campus opportunities.</p></div>';
-        else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(allPosts.length?'No matching opportunities':'Your campus story starts here')+'</strong><p>'+(allPosts.length?'Try another keyword or choose a different category.':'Be the first to create a project, research call or study group.')+'</p>'+(allPosts.length?'':'<button type="button" class="btn-primary" data-action="open-post-form">Create the first post</button>')+'</div>';
-        else h+='<div class="grid-cards discover-grid">'+posts.map(groupPostCardHtml).join('')+'</div>';
-        h+='</div></section>';
-        return h;
+      function groupDetailHtml(q) {
+        var h='<section class="tab-panel group-detail-view"><button type="button" class="btn-ghost" data-action="close-group">← Back to Discover</button>';
+        h+='<div class="section-head" style="margin-top:1rem"><div><p class="hero-kicker">GROUP SPACE</p><h2>'+esc(q.title)+'</h2><p class="hero-sub">'+esc(q.description||"Group details and member conversations")+'</p></div><span class="count">'+q.memberCount+' members</span></div>';
+        h+='<div class="card" style="margin-top:1rem"><p class="t-sub">Created by '+esc(q.owner)+' · '+esc(q.type)+'</p>';
+        if(q.skillsNeeded&&q.skillsNeeded.length)h+='<p class="mini-label">Looking for</p><div class="chip-row">'+q.skillsNeeded.map(function(x){return chipHtml(x,"sage");}).join("")+'</div>';
+        if(!q.isMember&&!q.isOwner)h+='<div class="actions-row" style="margin-top:1rem">'+(q.isPending?'<span class="joined-badge">Request pending</span>':'<button class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div>';
+        if(q.isOwner&&q.pendingRequests&&q.pendingRequests.length){
+          h+='<div style="margin-top:1rem"><h3>Join requests ('+q.pendingRequests.length+')</h3>';
+          q.pendingRequests.forEach(function(r){h+='<div class="member-row"><div><strong>'+esc(r.name)+'</strong><p class="t-sub">@'+esc(r.username)+'</p></div><div class="actions-row"><button class="btn-primary" data-pc="approve" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Accept</button><button class="btn-ghost" data-pc="reject" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Decline</button></div></div>';});
+          h+='</div>';
+        } else if(q.isOwner) h+='<p class="t-sub" style="margin-top:1rem">No pending join requests.</p>';
+        if(q.isMember||q.isOwner){
+          h+='<div style="margin-top:1.25rem"><h3>Members</h3><div class="member-list">';
+          (q.memberUsernames||[]).slice().sort(function(a,b){return a.localeCompare(b);}).forEach(function(username){
+            var u=(pc.messenger.users||[]).filter(function(x){return x.username===username;})[0];
+            var name=username===pc.me.username?(pc.profile&&pc.profile.name||pc.me.name||username):(u?u.name:username);
+            h+='<div class="member-row"><div><strong>'+esc(name)+'</strong><p class="t-sub">@'+esc(username)+(u&&u.online?' · Active now':'')+'</p></div>'+(username===pc.me.username?'<span class="chip chip-teal">You</span>':'<button class="btn-ghost" data-chat-thread="dm:'+esc(username)+'">Message</button>')+'</div>';
+          });
+          h+='</div></div><div style="margin-top:1.25rem">'+pcRoom(q,true)+'</div>';
+        } else h+='<p class="t-sub" style="margin-top:1rem">The group chat and member list become available after the owner accepts your request.</p>';
+        h+='</div></section>';return h;
       }
 
-            function peopleHtml() {
+      function discoverHtml() {
+        if(state.openGroupId!==null){
+          var opened=(pc.projects||[]).filter(function(p){return p.id===state.openGroupId;})[0];
+          if(opened)return groupDetailHtml(opened);
+          state.openGroupId=null;
+        }
+        var allPosts=pc.projects||[], q=(state.search||"").toLowerCase();
+        var myPosts=allPosts.filter(function(p){return !!p.isOwner;});
+        var posts=allPosts.filter(function(p){
+          if(state.discoverJoinedOnly && !p.isMember)return false;
+          if(state.discoverFacultyOnly && p.type!=="faculty")return false;
+          if(state.typeFilter==="my" && !p.isOwner)return false;
+          if(state.typeFilter!=="all" && state.typeFilter!=="my" && p.type!==state.typeFilter)return false;
+          var searchable=[p.title,p.description,p.course,p.type,(p.skillsNeeded||[]).join(" "),(p.tags||[]).join(" ")].join(" ").toLowerCase();
+          return !q || searchable.indexOf(q)>=0;
+        });
+        var counts={all:allPosts.length,my:myPosts.length};
+        ALL_TYPES.forEach(function(t){counts[t]=allPosts.filter(function(p){return p.type===t;}).length;});
+        var h='<section class="tab-panel discover-page" aria-label="Discover campus opportunities">';
+        h+='<div class="discover-tools"><label class="discover-search"><span class="discover-search-icon" aria-hidden="true">⌕</span><input class="input" data-bind="search" aria-label="Search campus opportunities" placeholder="Search opportunities…" value="'+esc(state.search)+'"></label>';
+        h+='<div class="discover-filters" role="group" aria-label="Filter opportunities by category"><button class="pill-toggle" data-action="filter-type" data-type="all" aria-pressed="'+(state.typeFilter==="all")+'">All <span>'+counts.all+'</span></button><button class="pill-toggle" data-action="filter-type" data-type="my" aria-pressed="'+(state.typeFilter==="my")+'">My Posts <span>'+counts.my+'</span></button>';
+        ALL_TYPES.forEach(function(t){h+='<button class="pill-toggle" data-action="filter-type" data-type="'+t+'" aria-pressed="'+(state.typeFilter===t)+'">'+esc(TYPE_LABEL[t])+' <span>'+counts[t]+'</span></button>';});
+        h+='</div><div class="discover-filter-checks" style="display:flex;gap:1rem;justify-content:flex-end;flex-wrap:wrap"><label><input type="checkbox" data-discover-filter="joined" '+(state.discoverJoinedOnly?'checked':'')+'> Joined</label><label><input type="checkbox" data-discover-filter="faculty" '+(state.discoverFacultyOnly?'checked':'')+'> Faculty posts</label></div><div class="discover-result-count">'+posts.length+' results</div></div>';
+        if(!pc.me && !pc.guest)h+='<div class="card-empty discover-empty"><strong>Log in to explore</strong><p>Sign in to view and join campus opportunities.</p></div>';
+        else if(!posts.length)h+='<div class="card-empty discover-empty"><strong>'+(state.typeFilter==="my"?'No posts from you yet':(allPosts.length?'No matching opportunities':'No opportunities yet'))+'</strong><p>'+(state.typeFilter==="my"?'Your posts will appear here.':(allPosts.length?'Try another search or category.':'Explore opportunities posted by your campus community.'))+'</p></div>';
+        else h+='<div class="grid-cards discover-grid">'+posts.map(groupPostCardHtml).join('')+'</div>';
+        return h+'</section>';
+      }
+
+      function peopleHtml() {
         var accounts = (pc.messenger && pc.messenger.users) || [];
         var q = (state.peopleSearch || "").toLowerCase();
         var connected = pc.connections || [];
@@ -1227,7 +1258,7 @@ function homeHtml() {
           else if (action === "sent") controls = '<button type="button" class="btn-ghost" data-pc="cancel-request" data-id="' + esc(u.username) + '">Cancel request</button>';
           else if (action === "incoming") controls = '<button type="button" class="btn-primary" data-pc="accept-request" data-id="' + esc(u.username) + '">Accept</button><button type="button" class="btn-ghost" data-pc="decline-request" data-id="' + esc(u.username) + '">Decline</button>';
           else controls = '<button type="button" class="btn-primary" data-pc="request" data-id="' + esc(u.username) + '">Connect</button>';
-          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(u.username) + '</p></div></div>' +
+          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(p.handle || u.username) + ' · <span style="color:' + (u.online ? '#34d399' : 'var(--dim)') + '">' + (u.online ? '● Active now' : '○ Offline') + '</span></p></div></div>' +
             (p.university || p.department ? '<p class="t-sub" style="margin-top:.6rem">' + esc([p.department,p.university].filter(Boolean).join(' · ')) + '</p>' : '') +
             ((p.skills || []).length ? '<div class="chip-row" style="margin-top:.6rem">' + p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('') + '</div>' : '') +
             (p.bio ? '<p style="font-size:.85rem;margin-top:.6rem">' + esc(p.bio) + '</p>' : '') +
@@ -1235,6 +1266,7 @@ function homeHtml() {
         }
         function findUsers(names) { return names.map(function(name){return accounts.filter(function(u){return u.username===name;})[0];}).filter(function(u){return !!u && matches(u);}); }
         var connectedUsers = findUsers(connected);
+        var activeConnectedUsers = connectedUsers.filter(function(u){return !!u.online;});
         var sentUsers = findUsers(sent);
         var incomingUsers = findUsers(received);
         var connectedSet = connected.slice();
@@ -1246,8 +1278,10 @@ function homeHtml() {
           '<button type="button" class="' + (view==="connected"?"btn-primary":"btn-ghost") + '" data-people-view="connected">Connected (' + connected.length + ')</button>' +
           '<button type="button" class="' + (view==="available"?"btn-primary":"btn-ghost") + '" data-people-view="available">Available People (' + availableUsers.length + ')</button>' +
           '<button type="button" class="' + (view==="sent"?"btn-primary":"btn-ghost") + '" data-people-view="sent">Sent Requests (' + sent.length + ')</button></div>';
-        if (view === "connected") {
-          h += connectedUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + connectedUsers.map(function(u){return personCard(u,"connected");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You are not connected with anyone yet.</div>';
+        if (view === "connected" || view === "active") {
+          h += '<div class="chip-row" style="margin-top:.75rem"><button type="button" class="'+(state.peoplePresenceView==="all"?"btn-primary":"btn-ghost")+'" data-presence-view="all">All</button><button type="button" class="'+(state.peoplePresenceView==="active"?"btn-primary":"btn-ghost")+'" data-presence-view="active">Active ('+activeConnectedUsers.length+')</button></div>';
+          var visibleConnected = state.peoplePresenceView==="active" ? activeConnectedUsers : connectedUsers;
+          h += visibleConnected.length ? '<div class="grid-cards" style="margin-top:1rem">' + visibleConnected.map(function(u){return personCard(u,"connected");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">'+(state.peoplePresenceView==="active"?"No connected members are active right now.":"You are not connected with anyone yet.")+'</div>';
         } else if (view === "sent") {
           h += sentUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + sentUsers.map(function(u){return personCard(u,"sent");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You have not sent any connection requests.</div>';
         } else {
@@ -1593,10 +1627,11 @@ function homeHtml() {
           title = pc.profile ? "Edit your profile" : "Create your profile";
           body = "";
           body += personFieldsHtml(modal.values, modal.tags);
+          body += '<div><label class="label" for="f-handle">Username</label><input class="input" id="f-handle" data-field="handle" value="' + esc(modal.values.handle || "") + '" placeholder="Your public username" maxlength="30" /><p class="t-sub">Public profile handle; your login username stays unchanged.</p></div>';
           body += '<div><label class="label" for="f-github">GitHub URL</label><input class="input" id="f-github" data-field="github" value="' + esc(modal.values.github || "") + '" placeholder="https://github.com/username"></div>';
           body += '<div><label class="label" for="f-linkedin">LinkedIn URL</label><input class="input" id="f-linkedin" data-field="linkedin" value="' + esc(modal.values.linkedin || "") + '" placeholder="https://linkedin.com/in/username"></div>';
           body += '<div><label class="label" for="f-portfolio">Portfolio URL</label><input class="input" id="f-portfolio" data-field="portfolio" value="' + esc(modal.values.portfolio || "") + '" placeholder="https://yourportfolio.com"></div>';
-          body += '<div><label class="label" for="f-avatar">Profile photo (PNG/JPG/WEBP, max 300 KB)</label><input class="input" type="file" id="f-avatar" accept="image/png,image/jpeg,image/webp" />' + (modal.values.avatar ? '<img src="' + esc(modal.values.avatar) + '" alt="Photo preview" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin-top:.5rem">' : '') + '</div>' + err;
+          body += '<div><label class="label" for="f-avatar">Profile photo (PNG/JPG/WEBP, max 500 KB)</label><input class="input" type="file" id="f-avatar" accept="image/png,image/jpeg,image/webp" />' + (modal.values.avatar ? '<img src="' + esc(modal.values.avatar) + '" alt="Photo preview" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin-top:.5rem">' : '') + '</div>' + err;
           body += '<div style="display:flex;gap:0.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Save profile</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
         } else if (modal.kind === "settings") {
           title = "Account settings";
@@ -1617,7 +1652,7 @@ function homeHtml() {
       document.addEventListener("change", function(e) {
         if (e.target && e.target.id === "f-avatar" && e.target.files && e.target.files[0] && modal && modal.kind === "profile") {
           var file = e.target.files[0];
-          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 300*1024) { modal.error = "Choose a PNG, JPG or WEBP photo smaller than 300 KB."; renderModal(); return; }
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 500*1024) { modal.error = "Choose a PNG, JPG or WEBP photo smaller than 500 KB."; renderModal(); return; }
           var reader = new FileReader();
           reader.onload = function() { modal.values.avatar = String(reader.result || ""); renderModal(); };
           reader.onerror = function() { modal.error = "Could not read that photo."; renderModal(); };
@@ -1652,7 +1687,7 @@ function homeHtml() {
       }
       function openProfileForm() {
         var p = pc.profile;
-        openModal({kind:"profile",role:"student",values:p?{name:p.name,university:p.university,department:p.department,year:p.year,bio:p.bio,github:p.github,linkedin:p.linkedin,portfolio:p.portfolio,avatar:p.avatar}:{},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
+        openModal({kind:"profile",role:"student",values:{name:p&&p.name?p.name:(pc.me.name||""),handle:p&&p.handle?p.handle:(pc.me.username||""),university:p?p.university:"",department:p?p.department:"",year:p?p.year:"",bio:p?p.bio:"",github:p?p.github:"",linkedin:p?p.linkedin:"",portfolio:p?p.portfolio:"",avatar:p?p.avatar:""},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
       }
       function openSettingsForm() {
         openModal({kind:"settings",values:{},tags:{}});
@@ -1687,7 +1722,7 @@ function homeHtml() {
         } else if (m.kind === "profile") {
           if (!norm(v.name)) { m.error = "Add your name first."; renderModal(); return; }
           path = "/api/profile"; goTab = "discover";
-          body = { name:v.name, university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
+          body = { name:v.name, handle:v.handle||"", university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
         } else if (m.kind === "settings") {
           if (!v.oldPassword || !v.newPassword || v.newPassword.length < 6) { m.error = "Enter your current password and a new password of at least 6 characters."; renderModal(); return; }
           if (v.newPassword !== v.confirmPassword) { m.error = "The new passwords do not match."; renderModal(); return; }
@@ -1836,11 +1871,22 @@ function homeHtml() {
       });
 
       document.addEventListener("click", function (e) {
+        var guestLoginButton = e.target.closest('[data-action="guest-login"]');
+        if (guestLoginButton && !pc.guest) { e.preventDefault(); e.stopImmediatePropagation(); enterGuestMode(); return; }
+        if (pc.guest) {
+          var blocked = e.target.closest("[data-pc], [data-chat-thread], [data-messenger-send], [data-open-dm], [data-account-message]");
+          var guestAction = e.target.closest("[data-action]");
+          var allowed = guestAction && ["guest-login","guest-exit","filter-type","goto","dismiss-error"].indexOf(guestAction.getAttribute("data-action")) >= 0;
+          if (blocked || (guestAction && !allowed)) { e.preventDefault(); e.stopImmediatePropagation(); alert("Please sign in or create an account to use this feature."); return; }
+          if (guestAction && guestAction.getAttribute("data-action")==="guest-login") { pc.guest=false; render(); return; }
+          if (guestAction && guestAction.getAttribute("data-action")==="guest-exit") { pc.guest=false; pc.sig=""; state.tab="discover"; render(); return; }
+        }
         var el = e.target.closest("[data-action]");
         if (!el) return;
         var action = el.getAttribute("data-action");
         var id = el.getAttribute("data-id");
         switch (action) {
+          case "close-group": state.openGroupId=null; render(); break;
           case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); break; }
           case "toggle-sidebar": { var shell = document.querySelector(".cc-shell"); if (shell && window.matchMedia("(max-width:900px)").matches) shell.classList.toggle("cc-mobile-nav-open"); break; }
           case "close-mobile-sidebar": { var mobileShell = document.querySelector(".cc-shell"); if (mobileShell) mobileShell.classList.remove("cc-mobile-nav-open"); break; }
@@ -1909,8 +1955,7 @@ function homeHtml() {
             break;
           }
         }
-      });
-
+      }, true);
       document.addEventListener("input", function (e) {
         var bind = e.target.getAttribute && e.target.getAttribute("data-bind");
         if (bind === "search" || bind === "peopleSearch") {
@@ -1934,6 +1979,11 @@ function homeHtml() {
         var thread=e.target.closest("[data-chat-thread]");
         if(thread){state.chatThread=thread.getAttribute("data-chat-thread");state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
       });
+      document.addEventListener("change",function(e){
+        var filter=e.target&&e.target.getAttribute("data-discover-filter");
+        if(filter==="joined"){state.discoverJoinedOnly=!!e.target.checked;render();}
+        else if(filter==="faculty"){state.discoverFacultyOnly=!!e.target.checked;render();}
+      });
       document.addEventListener("keydown", function (e) {
         if (e.key !== "Enter") return;
         var t = e.target;
@@ -1950,7 +2000,7 @@ function homeHtml() {
       /* ================= Render ================= */
 
       /* ================= Project chat (real accounts, members only) ================= */
-      var pc = { loaded: false, me: null, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
+      var pc = { loaded: false, me: null, guest: false, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
       function pcTime(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
       function pcFind(id) { return pc.projects.filter(function (p) { return p.id === id; })[0]; }
       function pcRoom(p, inlineMode) {
@@ -1974,6 +2024,12 @@ function homeHtml() {
         render();
       }
       function pcLoad() { apiCall("GET", "/api/projects").then(function (s) { pcApply(s); if (pc.me) pcMessengerLoad(); }).catch(function () { pc.loaded = true; pc.error = "Could not connect to the sign-in service."; render(); }); }
+      function enterGuestMode() {
+        apiCall("GET", "/api/projects").then(function (s) {
+          pc.guest = true; pc.me = null; pc.profile = null; pc.messenger = {publicMessages:[],directThreads:[]};
+          state.tab = "discover"; state.typeFilter = "all"; pcApply(s, true);
+        }).catch(function(){ alert("Guest preview is temporarily unavailable. Please try again."); });
+      }
       // Project/group messages are stored in /api/projects, separate from Messenger inbox data.
       function pcProjectsRefresh() {
         if (!pc.me || document.visibilityState === "hidden") return;
@@ -2031,6 +2087,12 @@ function homeHtml() {
       document.addEventListener("click", function (e) {
         var peopleView = e.target.closest("[data-people-view]");
         if (peopleView) { state.peopleView = peopleView.getAttribute("data-people-view"); render(); return; }
+        var presenceView=e.target.closest("[data-presence-view]");
+        if(presenceView){state.peoplePresenceView=presenceView.getAttribute("data-presence-view");render();return;}
+        var openGroup=e.target.closest("[data-open-group]");
+        if(openGroup&&!e.target.closest("button,a,input,label")){
+          state.openGroupId=Number(openGroup.getAttribute("data-open-group"));render();return;
+        }
         var el = e.target.closest("[data-pc]");
         if (!el) return;
         var id = Number(el.getAttribute("data-id"));
@@ -2039,10 +2101,12 @@ function homeHtml() {
           case "mode": pc.mode = pc.mode === "login" ? "register" : "login"; pc.error = ""; render(); break;
           case "auth": pc.open = null; pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name") }); break;
           case "logout": pc.open = null; pcAct("POST", "/api/auth/logout", {}); break;
-          case "join": pc.open = id; pcAct("POST", "/api/projects/join", { id: id }); break;
+          case "join": pc.openGroupId=id; pcAct("POST", "/api/projects/join", { id: id }); break;
+          case "approve": pcAct("POST", "/api/projects/approve", {id:id,username:el.getAttribute("data-username")}); break;
+          case "reject": pcAct("POST", "/api/projects/reject", {id:id,username:el.getAttribute("data-username")}); break;
           case "leave": pc.open = null; pcAct("POST", "/api/projects/leave", { id: id }); break;
           case "delete": pc.open = null; pcAct("POST", "/api/projects/delete", { id: id }); break;
-          case "open": pc.open = id; state.chatThread = "group:" + id; state.chatMobileOpen = true; state.tab = "chat"; render(); pcAct("POST", "/api/messenger/read", {thread:state.chatThread}); break;
+          case "open": pc.openGroupId=id; state.tab="discover"; render(); break;
           case "back": state.chatMobileOpen = false; render(); break;
           case "save": {
             var currentlySaved = (pc.savedPostIds || []).indexOf(id) >= 0;
@@ -2067,6 +2131,7 @@ function homeHtml() {
         if (b) b.click();
       });
       setInterval(function () { if (pc.me && !document.hidden) pcMessengerLoad(); }, 5000);
+      setInterval(function(){if(pc.me&&!document.hidden)apiCall("POST","/api/presence",{}).then(function(s){pcApply(s);}).catch(function(){});},25000);
       var TABS = [["home", "Home"], ["discover", "Discover"], ["people", "People"], ["chat", "Chat"], ["activity", "Activity"], ["profile", "Profile"]];
       function authPageHtml() {
         var registering = pc.mode === "register";
@@ -2077,7 +2142,8 @@ function homeHtml() {
           (registering ? '<input class="auth-field" id="pc-name" placeholder="Your full name" autocomplete="name" required maxlength="80" />' : '') +
           '<input class="auth-field" id="pc-pass" type="password" placeholder="Password (at least 6 characters)" autocomplete="' + (registering ? 'new-password' : 'current-password') + '" required minlength="6" />' +
           '<button class="auth-submit" type="submit">' + (registering ? 'Create account →' : 'Log in →') + '</button></form>' +
-          '<button class="auth-switch" type="button" data-pc="mode">' + (registering ? 'Already have an account? Log in' : 'New to CampusConnect? Create an account') + '</button></div></section>';
+          '<button class="auth-switch" type="button" data-pc="mode">' + (registering ? 'Already have an account? Log in' : 'New to CampusConnect? Create an account') + '</button>' +
+          (!registering ? '<button class="auth-switch" type="button" data-action="guest-login" style="margin-top:.5rem;color:#fff;font-weight:700">Continue as Guest →</button>' : '') + '</div></section>';
       }
       function renderNav() {
         var nav = document.getElementById("bottom-nav");
@@ -2094,13 +2160,14 @@ function homeHtml() {
       function render() {
         var app = document.getElementById("app");
         if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo">✦</div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
-        if (!pc.me) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
+        if (!pc.me && !pc.guest) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
         document.body.classList.remove("auth-mode");
-        var h = state.tab === "discover" ? heroHtml() : "";
+        var h = "";
         if (state.actionError) {
           h += '<p class="alert-bar" role="alert">' + esc(state.actionError) + ' <button type="button" style="text-decoration:underline" data-action="dismiss-error">Dismiss</button></p>';
         }
-        if (state.tab === "home") h += homeHtml();
+        if (pc.guest) { state.tab = "discover"; h += discoverHtml(); }
+        else if (state.tab === "home") h += homeHtml();
         else if (state.tab === "discover") h += discoverHtml();
         else if (state.tab === "people") h += peopleHtml();
         else if (state.tab === "chat") h += chatHtml();
@@ -2108,10 +2175,10 @@ function homeHtml() {
         else if (state.tab === "activity") h += activityHtml() + badgesHtml();
         else if (state.tab === "profile") h += profileHtml();
         var chatUnreadCount = state.tab === "chat" ? 0 : ((pc.messenger.publicUnread||0) + (pc.messenger.directThreads||[]).reduce(function(n,t){return n+(t.unread||0);},0) + (pc.messenger.groupUnread||[]).reduce(function(n,t){return n+(t.count||0);},0));
-        var sideItems = [["home","⌂","Home"],["discover","⌕","Discover"],["people","♧","People"],["chat","◌","Chat"],["activity","✦","Activity"],["profile","◎","Profile"]];
+        var sideItems = pc.guest ? [["discover","⌕","Discover"]] : [["home","⌂","Home"],["discover","⌕","Discover"],["people","♧","People"],["chat","◌","Chat"],["activity","✦","Activity"],["profile","◎","Profile"]];
         var sideNav = sideItems.map(function(item){return '<button type="button" data-action="goto" data-tab="'+item[0]+'" aria-label="'+item[2]+'" title="'+item[2]+'"'+(state.tab===item[0]?' aria-current="page"':'')+'><span class="cc-side-icon" aria-hidden="true">'+item[1]+'</span><span>'+item[2]+'</span>'+(item[0]==="chat"&&chatUnreadCount>0?'<span class="nav-badge">'+chatUnreadCount+'</span>':'')+'</button>';}).join("");
-        var displayName = pc.me.name || pc.me.username || "Student";
-        app.innerHTML = '<div class="cc-shell"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="home" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark" aria-hidden="true">C</span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav><button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button><div class="cc-sidebar-foot">Your campus community<br />Find collaborators. Build together.</div><button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button></aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>Signed in as</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div></div>'+h+'</section></div>';
+        var displayName = pc.guest ? "Guest" : (pc.me.name || pc.me.username || "Student");
+        app.innerHTML = '<div class="cc-shell"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="'+(pc.guest?'discover':'home')+'" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark" aria-hidden="true">C</span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav>'+(pc.guest?'':'<button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button>')+'<div class="cc-sidebar-foot">'+(pc.guest?'Guest access · Read only':'Your campus community<br />Find collaborators. Build together.')+'</div>'+(pc.guest?'<button type="button" class="cc-side-logout" data-action="guest-exit"><span aria-hidden="true">↪</span><span>Sign in</span></button>':'<button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button>')+'</aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>'+(pc.guest?'Browsing as':'Signed in as')+'</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div></div>'+h+'</section></div>';
         var mainView = app.querySelector(".cc-main");
         if (mainView && state.navTransition) { mainView.classList.add("cc-page-enter"); state.navTransition = false; }
         renderNav();

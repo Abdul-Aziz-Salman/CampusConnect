@@ -46,14 +46,15 @@ public final class ProjectApi {
     private final Map<String, Set<String>> connections = new HashMap<>();
     // Sender username -> usernames who have received a pending connection request.
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
+    private final Map<String, Long> lastSeen = new HashMap<>();
     private static final class Profile {
-        String name="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
+        String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
         String toJson() {
-            return "{\"name\":"+Json.quote(name)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
         String toPublicJson() {
-            return "{\"name\":"+Json.quote(name)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
     }
 
@@ -93,7 +94,7 @@ public final class ProjectApi {
     }
 
     public static boolean handles(String path) {
-        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/connections") || path.startsWith("/api/connections/");
+        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/");
     }
 
     /** True only when the supplied session token belongs to a logged-in account. */
@@ -126,6 +127,12 @@ public final class ProjectApi {
             return new Result(stateJson(null), null, true);
         }
         String me = accounts.usernameFor(token);
+        if (me != null) lastSeen.put(me, System.currentTimeMillis());
+        if (path.equals("/api/presence")) {
+            if (me == null) throw new CampusException(401, "Log in first.");
+            lastSeen.put(me, System.currentTimeMillis());
+            return new Result(stateJson(me), null, false);
+        }
         if (method.equals("POST") && path.equals("/api/auth/change-password")) {
             if (me == null) throw new CampusException(401, "Log in first.");
             accounts.changePassword(me, token, rawString(data,"oldPassword"), rawString(data,"newPassword"));
@@ -184,6 +191,8 @@ public final class ProjectApi {
         Profile p = new Profile();
         p.name = clean(Json.getString(data,"name"),80);
         if (p.name.isEmpty()) throw new CampusException("Add your name first.");
+        p.handle = clean(Json.getString(data,"handle"),30);
+        if (!p.handle.isEmpty() && !p.handle.matches("[A-Za-z0-9._]{3,30}")) throw new CampusException("Username must be 3-30 characters and use only letters, numbers, dots or underscores.");
         p.university = clean(Json.getString(data,"university"),100);
         p.department = clean(Json.getString(data,"department"),80);
         p.year = clean(Json.getString(data,"year"),40);
@@ -196,8 +205,8 @@ public final class ProjectApi {
         p.lookingFor = Json.getStrings(data,"lookingFor",10,60);
         String avatar = Json.getString(data,"avatar");
         if (!avatar.isEmpty()) {
-            if (!(avatar.startsWith("data:image/png;base64,") || avatar.startsWith("data:image/jpeg;base64,") || avatar.startsWith("data:image/webp;base64,")) || avatar.length() > 420000)
-                throw new CampusException("Profile photo must be PNG, JPG or WEBP and smaller than 300 KB.");
+            if (!(avatar.startsWith("data:image/png;base64,") || avatar.startsWith("data:image/jpeg;base64,") || avatar.startsWith("data:image/webp;base64,")) || avatar.length() > 700000)
+                throw new CampusException("Profile photo must be PNG, JPG or WEBP and smaller than 500 KB.");
             p.avatar = avatar;
         } else if (profiles.containsKey(me)) p.avatar = profiles.get(me).avatar;
         profiles.put(me,p);
@@ -287,7 +296,8 @@ public final class ProjectApi {
             if (!uf) b.append(','); uf = false;
             b.append("{\"username\":").append(Json.quote(username))
              .append(",\"name\":").append(Json.quote(publicName(username)))
-             .append(",\"profile\":").append(profiles.containsKey(username) ? profiles.get(username).toPublicJson() : "null").append('}');
+             .append(",\"profile\":").append(profiles.containsKey(username) ? profiles.get(username).toPublicJson() : "null")
+             .append(",\"online\":").append(System.currentTimeMillis() - lastSeen.getOrDefault(username, 0L) < 90000L).append('}');
         }
         b.append("],\"directThreads\":[");
         java.util.LinkedHashSet<String> contacts = new java.util.LinkedHashSet<>();
@@ -398,13 +408,30 @@ public final class ProjectApi {
             }
             case "/api/projects/join": {
                 Project group=find(data);
-                group.join(me);
-                readTimes.put(me+":group:"+group.getId(),System.currentTimeMillis());
+                group.requestJoin(me);
+                break;
+            }
+            case "/api/projects/approve": {
+                Project group=find(data);
+                String applicant=Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT);
+                if (!accounts.exists(applicant)) throw new CampusException("That account no longer exists.");
+                group.approveRequest(me, applicant);
+                readTimes.put(applicant+":group:"+group.getId(),System.currentTimeMillis());
+                break;
+            }
+            case "/api/projects/reject": {
+                Project group=find(data);
+                group.rejectRequest(me, Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT));
                 break;
             }
             case "/api/projects/leave":
                 find(data).leave(me);
                 break;
+            case "/api/projects/cancel-request": {
+                Project group=find(data);
+                group.rejectRequest(group.getOwner(), me);
+                break;
+            }
             case "/api/projects/delete": {
                 Project p = find(data);
                 if (!p.isOwner(me)) {
@@ -450,13 +477,11 @@ public final class ProjectApi {
                     .append(",\"name\":").append(Json.quote(publicName(me))).append('}');
         }
         sb.append(",\"projects\":[");
-        if (me != null) {
-            for (int i = 0; i < projects.size(); i++) {
-                if (i > 0) {
-                    sb.append(',');
-                }
-                sb.append(projects.get(i).toJson(me, accounts));
+        for (int i = 0; i < projects.size(); i++) {
+            if (i > 0) {
+                sb.append(',');
             }
+            sb.append(projects.get(i).toJson(me, accounts));
         }
         sb.append(']');
         if (me != null) {
@@ -624,7 +649,7 @@ public final class ProjectApi {
                 for(Map.Entry<?,?> entry: ((Map<?,?>)profileData).entrySet()) {
                     if(entry.getKey() instanceof String && entry.getValue() instanceof Map) {
                         Map<String,Object> m=(Map<String,Object>)entry.getValue(); Profile p=new Profile();
-                        p.name=Json.getString(m,"name"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
+                        p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
                         p.year=Json.getString(m,"year"); p.bio=Json.getString(m,"bio"); p.github=Json.getString(m,"github");
                         p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.avatar=Json.getString(m,"avatar");
                         p.skills=Json.getStrings(m,"skills",20,50); p.interests=Json.getStrings(m,"interests",20,50); p.lookingFor=Json.getStrings(m,"lookingFor",10,60);
