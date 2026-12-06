@@ -2260,7 +2260,7 @@ function homeHtml() {
         var sig = JSON.stringify(s);
         pc.loaded = true;
         if (sig === pc.sig && !force) return;
-        pc.sig = sig; pc.me = s.me; try { state.pinnedChatKeys = JSON.parse(localStorage.getItem("cc-pinned-" + (pc.me && pc.me.username || "guest")) || "[]"); } catch (err) { state.pinnedChatKeys = []; } pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
+        pc.sig = sig; var hadAccount = !!pc.me; pc.me = s.me; if(hadAccount && !pc.me) pc.roleChoice = null; try { state.pinnedChatKeys = JSON.parse(localStorage.getItem("cc-pinned-" + (pc.me && pc.me.username || "guest")) || "[]"); } catch (err) { state.pinnedChatKeys = []; } pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
         render();
       }
       function pcLoad() { apiCall("GET", "/api/projects").then(function (s) { pcApply(s); if (pc.me) pcMessengerLoad(); }).catch(function () { pc.loaded = true; pc.error = "Could not connect to the sign-in service."; render(); }); }
