@@ -1253,18 +1253,35 @@ function homeHtml() {
         return (pc.messenger.users || []).filter(function(u){return u.username===username;})[0] || null;
       }
       function profilePreviewHtml() {
-        if(state.profilePhotoSrc) return '<div data-profile-photo-overlay style="position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.84);display:grid;place-items:center;padding:1rem"><button type="button" class="btn-ghost" data-action="profile-photo-close" style="position:absolute;top:1rem;right:1rem">Close ✕</button><img src="'+esc(state.profilePhotoSrc)+'" alt="Profile photo" style="max-width:92vw;max-height:82vh;object-fit:contain;border-radius:1rem"></div>';
+        if(state.profilePhotoSrc) return '<div data-profile-photo-overlay style="position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.9);display:grid;place-items:center;padding:1rem"><button type="button" class="btn-ghost" data-action="profile-photo-close" style="position:absolute;top:1rem;right:1rem;z-index:2">Close ✕</button><img src="'+esc(state.profilePhotoSrc)+'" alt="Profile photo" style="max-width:92vw;max-height:82vh;object-fit:contain;border-radius:1rem"></div>';
         if(!state.profilePreviewUser)return "";
         var u=findAccount(state.profilePreviewUser);if(!u)return "";
-        var p=u.profile||{},pic=p.avatar?'<button type="button" data-profile-photo="'+esc(p.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(p.avatar)+'" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:50%"></button>':'<span class="inbox-avatar" style="width:76px;height:76px;font-size:1.8rem">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
-        var posts=(pc.projects||[]).filter(function(x){return x.owner===u.username||x.owner===u.name||x.ownerName===u.name;});
-        var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:1rem;overflow:auto"><section class="card" role="dialog" aria-modal="true" style="width:min(100%,540px);max-height:88vh;overflow:auto;padding:1.25rem"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">MEMBER PROFILE</span><button type="button" class="btn-ghost" data-action="profile-preview-close">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</p></div></div><p style="line-height:1.55">'+esc(p.bio||"No bio added yet.")+'</p>';
-        if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join("")+'</div>';
-        if(p.interests&&p.interests.length)h+='<div class="mini-label" style="margin-top:.7rem">INTERESTS</div><div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join("")+'</div>';
-        h+='<div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-action="profile-preview-details">'+(state.profilePreviewDetails?"Hide details":"View details")+'</button></div>';
-        if(state.profilePreviewDetails){h+='<div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem"><h3>Full profile</h3>';[["University",p.university],["Department",p.department],["Study year",p.year],["Looking for",(p.lookingFor||[]).join(" · ")],["GitHub",p.github],["LinkedIn",p.linkedin],["Portfolio",p.portfolio]].forEach(function(x){if(x[1])h+='<p><strong>'+x[0]+':</strong> '+esc(x[1])+'</p>';});h+='<h3>Posts</h3>'+(posts.length?posts.map(function(x){return '<article class="profile-info-card"><strong>'+esc(x.title)+'</strong><p>'+esc(x.description||"")+'</p></article>';}).join(""):'<p class="t-sub">No posts to show yet.</p>')+'</div>';}
+        var p=u.profile||{},pic=p.avatar?'<button type="button" data-profile-photo="'+esc(p.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(p.avatar)+'" alt="Profile photo" style="width:76px;height:76px;object-fit:cover;border-radius:50%"></button>':'<span class="inbox-avatar" style="width:76px;height:76px;font-size:1.8rem">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
+        var allPosts=(pc.projects||[]).filter(function(x){return x.owner===u.username||x.owner===u.name||x.ownerName===u.name;});
+        var filter=state.profilePreviewFilter||"all",posts=filter==="all"?allPosts:allPosts.filter(function(x){return x.type===filter;});
+        var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card" role="dialog" aria-modal="true" style="width:min(100%,900px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-profile-preview-close aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</p></div></div>';
+        if(!state.profilePreviewDetails){
+          h+='<p style="line-height:1.55">'+esc(p.bio||"No bio added yet.")+'</p>';
+          if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>';
+          if(p.interests&&p.interests.length)h+='<div class="mini-label" style="margin-top:.7rem">INTERESTS</div><div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';
+          h+='<div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-profile-preview-details>View full profile</button></div>';
+        } else {
+          h+='<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem"><h3>Profile details</h3><p style="line-height:1.6">'+esc(p.bio||"No bio added yet.")+'</p>';
+          [['University',p.university],['Department',p.department],['Study year',p.year],['Looking for',(p.lookingFor||[]).join(" · ")]].forEach(function(row){if(row[1])h+='<p><strong>'+row[0]+':</strong> '+esc(row[1])+'</p>';});
+          var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◎','Instagram',p.instagram],['𝕏','X',p.x],['◉','WhatsApp',p.whatsapp]].filter(function(x){return !!x[2];});
+          h+='<h3 style="margin-top:1.2rem">Contact & social profiles</h3><div class="profile-link-grid">';
+          if(p.phone)h+='<a class="profile-link" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'"><span>☎</span>'+esc(p.phone)+'</a>';
+          h+=links.map(function(x){return '<a class="profile-link" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><span>'+x[0]+'</span>'+x[1]+' ↗</a>';}).join('');
+          h+='</div><h3 style="margin-top:1.4rem">Posts by '+esc(u.name||u.username)+'</h3><div class="chip-row" style="margin:.6rem 0 1rem">';
+          [['all','All'],['study','Study'],['project','Project'],['research','Research'],['club','Club'],['opportunity','Opportunity'],['faculty','Faculty']].forEach(function(x){h+='<button type="button" class="pill-toggle" data-profile-post-filter="'+x[0]+'" aria-pressed="'+(filter===x[0])+'">'+x[1]+'</button>';});
+          h+='</div>';
+          if(posts.length)h+='<div class="grid-cards">'+posts.map(function(x){return '<article class="card" style="padding:1rem"><span class="mini-label">'+esc(x.type||"post")+'</span><h4>'+esc(x.title||"Untitled post")+'</h4><p>'+esc(x.description||"")+'</p><p class="t-sub">'+esc(x.course||"")+'</p></article>';}).join('')+'</div>';
+          else h+='<p class="t-sub">No posts match this filter.</p>';
+          h+='<div class="actions-row" style="margin-top:1.2rem"><button type="button" class="btn-ghost" data-profile-preview-details>Back to summary</button><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button></div></div>';
+        }
         return h+'</section></div>';
       }
+
       function peopleHtml() {
         var accounts = (pc.messenger && pc.messenger.users) || [];
         var q = (state.peopleSearch || "").toLowerCase();
@@ -1665,6 +1682,11 @@ function homeHtml() {
           body += '<div><label class="label" for="f-github">GitHub URL</label><input class="input" id="f-github" data-field="github" value="' + esc(modal.values.github || "") + '" placeholder="https://github.com/username"></div>';
           body += '<div><label class="label" for="f-linkedin">LinkedIn URL</label><input class="input" id="f-linkedin" data-field="linkedin" value="' + esc(modal.values.linkedin || "") + '" placeholder="https://linkedin.com/in/username"></div>';
           body += '<div><label class="label" for="f-portfolio">Portfolio URL</label><input class="input" id="f-portfolio" data-field="portfolio" value="' + esc(modal.values.portfolio || "") + '" placeholder="https://yourportfolio.com"></div>';
+          body += '<div><label class="label" for="f-phone">Phone number</label><input class="input" id="f-phone" data-field="phone" value="' + esc(modal.values.phone || "") + '" type="tel" placeholder="+8801XXXXXXXXX"></div>';
+          body += '<div><label class="label" for="f-whatsapp">WhatsApp URL</label><input class="input" id="f-whatsapp" data-field="whatsapp" value="' + esc(modal.values.whatsapp || "") + '" placeholder="https://wa.me/8801XXXXXXXXX"></div>';
+          body += '<div><label class="label" for="f-facebook">Facebook URL</label><input class="input" id="f-facebook" data-field="facebook" value="' + esc(modal.values.facebook || "") + '" placeholder="https://facebook.com/yourprofile"></div>';
+          body += '<div><label class="label" for="f-instagram">Instagram URL</label><input class="input" id="f-instagram" data-field="instagram" value="' + esc(modal.values.instagram || "") + '" placeholder="https://instagram.com/username"></div>';
+          body += '<div><label class="label" for="f-x">X URL</label><input class="input" id="f-x" data-field="x" value="' + esc(modal.values.x || "") + '" placeholder="https://x.com/username"></div>';
           body += '<div><label class="label" for="f-avatar">Profile photo (PNG/JPG/WEBP, max 500 KB)</label><input class="input" type="file" id="f-avatar" accept="image/png,image/jpeg,image/webp" />' + (modal.values.avatar ? '<img src="' + esc(modal.values.avatar) + '" alt="Photo preview" style="width:72px;height:72px;border-radius:50%;object-fit:cover;margin-top:.5rem">' : '') + '</div>' + err;
           body += '<div style="display:flex;gap:0.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Save profile</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
         } else if (modal.kind === "settings") {
@@ -1721,7 +1743,7 @@ function homeHtml() {
       }
       function openProfileForm() {
         var p = pc.profile;
-        openModal({kind:"profile",role:"student",values:{name:p&&p.name?p.name:(pc.me.name||""),handle:p&&p.handle?p.handle:(pc.me.username||""),university:p?p.university:"",department:p?p.department:"",year:p?p.year:"",bio:p?p.bio:"",github:p?p.github:"",linkedin:p?p.linkedin:"",portfolio:p?p.portfolio:"",avatar:p?p.avatar:""},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
+        openModal({kind:"profile",role:"student",values:{name:p&&p.name?p.name:(pc.me.name||""),handle:p&&p.handle?p.handle:(pc.me.username||""),university:p?p.university:"",department:p?p.department:"",year:p?p.year:"",bio:p?p.bio:"",github:p?p.github:"",linkedin:p?p.linkedin:"",portfolio:p?p.portfolio:"",facebook:p?p.facebook:"",whatsapp:p?p.whatsapp:"",instagram:p?p.instagram:"",x:p?p.x:"",phone:p?p.phone:"",avatar:p?p.avatar:""},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
       }
       function openSettingsForm() {
         openModal({kind:"settings",values:{},tags:{}});
@@ -1756,7 +1778,7 @@ function homeHtml() {
         } else if (m.kind === "profile") {
           if (!norm(v.name)) { m.error = "Add your name first."; renderModal(); return; }
           path = "/api/profile"; goTab = "discover";
-          body = { name:v.name, handle:v.handle||"", university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
+          body = { name:v.name, handle:v.handle||"", university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", facebook:v.facebook||"", whatsapp:v.whatsapp||"", instagram:v.instagram||"", x:v.x||"", phone:v.phone||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
         } else if (m.kind === "settings") {
           if (!v.oldPassword || !v.newPassword || v.newPassword.length < 6) { m.error = "Enter your current password and a new password of at least 6 characters."; renderModal(); return; }
           if (v.newPassword !== v.confirmPassword) { m.error = "The new passwords do not match."; renderModal(); return; }
