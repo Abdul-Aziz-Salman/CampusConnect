@@ -1165,7 +1165,9 @@ function homeHtml() {
         if (q.skillsNeeded && q.skillsNeeded.length) h += '<div class="discover-card-skills"><p class="mini-label">Looking for</p><div class="chip-row">' + q.skillsNeeded.map(function(x){return chipHtml(x,"sage");}).join("") + '</div></div>';
         if (q.tags && q.tags.length) h += '<div class="chip-row discover-tags">' + q.tags.map(function(x){return chipHtml("#"+x,"plain");}).join("") + '</div>';
         if (q.meeting || q.deadline) { h += '<div class="discover-details">' ; if (q.meeting) h += '<p><span aria-hidden="true">◷</span> ' + esc(q.meeting) + '</p>'; if (q.deadline) h += '<p><span aria-hidden="true">⌛</span> Deadline: ' + esc(q.deadline) + '</p>'; h += '</div>'; }
-        h += '<div class="discover-card-footer"><div class="meta-row"><span>By ' + esc(q.owner) + '</span><span><strong>' + q.memberCount + '</strong> joined · <strong>' + spots + '</strong> spots left</span></div>';
+        var author=(pc.messenger.users||[]).filter(function(u){return u.username===q.owner||u.name===q.owner;})[0];
+        var authorPic=author&&author.profile&&author.profile.avatar?'<button type="button" data-profile-photo="'+esc(author.profile.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(author.profile.avatar)+'" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover"></button>':'<span class="inbox-avatar" style="width:30px;height:30px;flex-basis:30px;font-size:.8rem">'+esc((q.owner||"?").slice(0,1).toUpperCase())+'</span>';
+        h += '<div class="discover-card-footer"><div class="meta-row"><span style="display:flex;align-items:center;gap:.45rem">'+authorPic+'<span>By <button type="button" data-profile-preview="'+(author?esc(author.username):'')+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;cursor:pointer">'+esc(author?author.name:q.owner)+'</button></span></span><span><strong>' + q.memberCount + '</strong> joined · <strong>' + spots + '</strong> spots left</span></div>';
         h += '<div class="actions-row">';
         if (q.isMember) {
           h += '<span class="joined-badge">✓ Joined</span><button class="btn-primary" data-pc="open" data-id="' + q.id + '">' + 'Open in Chat' + '</button>';
@@ -2062,7 +2064,7 @@ function homeHtml() {
         var sig = JSON.stringify(s);
         pc.loaded = true;
         if (sig === pc.sig && !force) return;
-        pc.sig = sig; pc.me = s.me; pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
+        pc.sig = sig; pc.me = s.me; try { state.pinnedChatKeys = JSON.parse(localStorage.getItem("cc-pinned-" + (pc.me && pc.me.username || "guest")) || "[]"); } catch (err) { state.pinnedChatKeys = []; } pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
         render();
       }
       function pcLoad() { apiCall("GET", "/api/projects").then(function (s) { pcApply(s); if (pc.me) pcMessengerLoad(); }).catch(function () { pc.loaded = true; pc.error = "Could not connect to the sign-in service."; render(); }); }
