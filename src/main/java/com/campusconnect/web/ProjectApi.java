@@ -466,6 +466,14 @@ public final class ProjectApi {
                 group.rejectRequest(me, Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT));
                 break;
             }
+            case "/api/projects/kick": {
+                Project group=find(data);
+                String member=Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT);
+                if (!accounts.exists(member)) throw new CampusException("That account no longer exists.");
+                group.removeMember(me, member);
+                readTimes.remove(member+":group:"+group.getId());
+                break;
+            }
             case "/api/projects/leave":
                 find(data).leave(me);
                 break;
