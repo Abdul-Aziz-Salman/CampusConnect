@@ -1977,7 +1977,9 @@ function homeHtml() {
           case "delete-student": act("DELETE", "/api/students/" + id); break;
           case "delete-teacher": act("DELETE", "/api/teachers/" + id); break;
           case "open-thread": state.chatThread = el.getAttribute("data-thread"); state.chatMobileOpen = true; render(); break;
-          case "chat-back": state.chatMobileOpen = false; render(); break;
+          case "chat-back":
+            if (state.chatOriginTab) { state.tab = state.chatOriginTab; state.chatOriginTab = null; }
+            state.chatMobileOpen = false; render(); break;
           case "send-chat": sendChat(); break;
           case "send-demo": sendDemo(el.getAttribute("data-side")); break;
           case "load-conversation": loadConversation(); break;
