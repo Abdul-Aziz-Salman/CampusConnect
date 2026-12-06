@@ -1643,18 +1643,27 @@ function homeHtml() {
         }
         return h + "</div>";
       }
-      function personFieldsHtml(v, tags) {
+      function personFieldsHtml(v, tags, role) {
         var years = ["1st year", "2nd year", "3rd year", "4th year", "1st semester", "2nd semester", "3rd semester", "4th semester", "5th semester", "6th semester", "7th semester", "8th semester", "Master's", "PhD", "Other"];
-        var h = '<div><label class="label" for="f-name">Full name *</label><input class="input" id="f-name" data-field="name" value="' + esc(v.name || "") + '" placeholder="e.g. Ayesha Rahman" /></div>';
-        h += '<div class="form-grid2"><div><label class="label" for="f-uni">University</label><input class="input" id="f-uni" data-field="university" value="' + esc(v.university || "") + '" placeholder="Your university" /></div>';
-        h += '<div><label class="label" for="f-dept">Department / major</label><input class="input" id="f-dept" data-field="department" value="' + esc(v.department || "") + '" placeholder="e.g. Computer Science" /></div></div>';
-        h += '<div><label class="label" for="f-year">Year / semester</label><select class="input" id="f-year" data-field="year"><option value="">Select year…</option>';
-        years.forEach(function (y) { h += '<option value="' + y + '"' + (v.year === y ? " selected" : "") + ">" + y + "</option>"; });
-        h += "</select></div>";
-        h += '<div><label class="label" for="f-bio">Bio</label><textarea class="input" id="f-bio" data-field="bio" rows="3" placeholder="What are you studying, building, or curious about?">' + esc(v.bio || "") + "</textarea></div>";
-        h += tagInputHtml("Skills", "skills", tags.skills, "e.g. Python, Public speaking");
-        h += tagInputHtml("Interests", "interests", tags.interests, "e.g. Robotics, Photography");
-        h += tagInputHtml("Looking for", "lookingFor", tags.lookingFor, "e.g. Study partner, Hackathon team");
+        var teacher = role === "teacher";
+        var h = '<div class="form-grid2"><div><label class="label" for="f-name">Full name *</label><input class="input" id="f-name" data-field="name" value="' + esc(v.name || "") + '" placeholder="e.g. Ayesha Rahman" /></div>';
+        h += '<div><label class="label" for="f-uni">University / institution</label><input class="input" id="f-uni" data-field="university" value="' + esc(v.university || "") + '" placeholder="Your institution" /></div></div>';
+        h += '<div><label class="label" for="f-dept">Department / academic field</label><input class="input" id="f-dept" data-field="department" value="' + esc(v.department || "") + '" placeholder="e.g. Computer Science" /></div>';
+        if (teacher) {
+          h += '<div><label class="label" for="f-designation">Academic designation</label><input class="input" id="f-designation" data-field="designation" value="' + esc(v.designation || "") + '" placeholder="e.g. Lecturer, Assistant Professor" /></div>';
+          h += '<div><label class="label" for="f-bio">Professional introduction</label><textarea class="input" id="f-bio" data-field="bio" rows="3" placeholder="Your teaching background, academic work or current focus…">' + esc(v.bio || "") + '</textarea></div>';
+          h += tagInputHtml("Research areas", "researchAreas", tags.researchAreas || [], "e.g. Human-computer interaction, AI");
+          h += tagInputHtml("Areas of expertise", "expertise", tags.expertise || [], "e.g. Java, Data science, Networks");
+          h += tagInputHtml("Open to", "lookingFor", tags.lookingFor, "e.g. Research collaborators, Student mentoring");
+        } else {
+          h += '<div><label class="label" for="f-year">Year / semester</label><select class="input" id="f-year" data-field="year"><option value="">Select year…</option>';
+          years.forEach(function (y) { h += '<option value="' + y + '"' + (v.year === y ? " selected" : "") + ">" + y + "</option>"; });
+          h += "</select></div>";
+          h += '<div><label class="label" for="f-bio">About you</label><textarea class="input" id="f-bio" data-field="bio" rows="3" placeholder="What are you studying, building, or curious about?">' + esc(v.bio || "") + "</textarea></div>";
+          h += tagInputHtml("Skills", "skills", tags.skills || [], "e.g. Python, Public speaking");
+          h += tagInputHtml("Interests", "interests", tags.interests || [], "e.g. Robotics, Photography");
+          h += tagInputHtml("Looking for", "lookingFor", tags.lookingFor, "e.g. Study partner, Hackathon team");
+        }
         return h;
       }
       function modalHtml() {
@@ -1687,7 +1696,7 @@ function homeHtml() {
           body += '<div style="display:flex;gap:0.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Post it</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
         } else if (modal.kind === "student") {
           title = "Add a student to the directory";
-          body = personFieldsHtml(modal.values, modal.tags) + err;
+          body = personFieldsHtml(modal.values, modal.tags, "student") + err;
           body += '<div style="display:flex;gap:0.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Add student</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
         } else if (modal.kind === "teacher") {
           title = "Add a teacher profile";
@@ -1704,7 +1713,7 @@ function homeHtml() {
         } else if (modal.kind === "profile") {
           title = pc.profile ? "Edit your profile" : "Create your profile";
           body = "";
-          body += personFieldsHtml(modal.values, modal.tags);
+          body += personFieldsHtml(modal.values, modal.tags, modal.role);
           body += '<div><label class="label" for="f-handle">Username</label><input class="input" id="f-handle" data-field="handle" value="' + esc(modal.values.handle || "") + '" placeholder="Your public username" maxlength="30" /><p class="t-sub">Public profile handle; your login username stays unchanged.</p></div>';
           body += '<div><label class="label" for="f-github">GitHub URL</label><input class="input" id="f-github" data-field="github" value="' + esc(modal.values.github || "") + '" placeholder="https://github.com/username"></div>';
           body += '<div><label class="label" for="f-linkedin">LinkedIn URL</label><input class="input" id="f-linkedin" data-field="linkedin" value="' + esc(modal.values.linkedin || "") + '" placeholder="https://linkedin.com/in/username"></div>';
@@ -1771,8 +1780,8 @@ function homeHtml() {
         openModal({ kind: "teacher", values: {}, tags: { researchAreas: [], expertise: [], lookingFor: [] } });
       }
       function openProfileForm() {
-        var p = pc.profile;
-        openModal({kind:"profile",role:"student",values:{name:p&&p.name?p.name:(pc.me.name||""),handle:p&&p.handle?p.handle:(pc.me.username||""),university:p?p.university:"",department:p?p.department:"",year:p?p.year:"",bio:p?p.bio:"",github:p?p.github:"",linkedin:p?p.linkedin:"",portfolio:p?p.portfolio:"",facebook:p?p.facebook:"",whatsapp:p?p.whatsapp:"",instagram:p?p.instagram:"",x:p?p.x:"",phone:p?p.phone:"",avatar:p?p.avatar:""},tags:p?{skills:p.skills.slice(),interests:p.interests.slice(),lookingFor:p.lookingFor.slice()}:{skills:[],interests:[],lookingFor:[]}});
+        var p = pc.profile, role = pc.me && pc.me.role === "teacher" ? "teacher" : "student";
+        openModal({kind:"profile",role:role,values:{name:p&&p.name?p.name:(pc.me.name||""),handle:p&&p.handle?p.handle:(pc.me.username||""),university:p?p.university:"",department:p?p.department:"",year:p?p.year:"",designation:p?p.designation:"",bio:p?p.bio:"",github:p?p.github:"",linkedin:p?p.linkedin:"",portfolio:p?p.portfolio:"",facebook:p?p.facebook:"",whatsapp:p?p.whatsapp:"",instagram:p?p.instagram:"",x:p?p.x:"",phone:p?p.phone:"",avatar:p?p.avatar:""},tags:role==="teacher"?{researchAreas:p&&p.researchAreas?p.researchAreas.slice():[],expertise:p&&p.expertise?p.expertise.slice():[],lookingFor:p&&p.lookingFor?p.lookingFor.slice():[]}:{skills:p&&p.skills?p.skills.slice():[],interests:p&&p.interests?p.interests.slice():[],lookingFor:p&&p.lookingFor?p.lookingFor.slice():[]}});
       }
       function openSettingsForm() {
         openModal({kind:"settings",values:{newUsername:pc.me&&pc.me.username||""},tags:{}});
@@ -1807,7 +1816,7 @@ function homeHtml() {
         } else if (m.kind === "profile") {
           if (!norm(v.name)) { m.error = "Add your name first."; renderModal(); return; }
           path = "/api/profile"; goTab = "discover";
-          body = { name:v.name, handle:v.handle||"", university:v.university||"", department:v.department||"", year:v.year||"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", facebook:v.facebook||"", whatsapp:v.whatsapp||"", instagram:v.instagram||"", x:v.x||"", phone:v.phone||"", avatar:v.avatar||"", skills:m.tags.skills, interests:m.tags.interests, lookingFor:m.tags.lookingFor };
+          body = { name:v.name, handle:v.handle||"", university:v.university||"", department:v.department||"", role:m.role, year:m.role==="student"?(v.year||""):"", designation:m.role==="teacher"?(v.designation||""):"", bio:v.bio||"", github:v.github||"", linkedin:v.linkedin||"", portfolio:v.portfolio||"", facebook:v.facebook||"", whatsapp:v.whatsapp||"", instagram:v.instagram||"", x:v.x||"", phone:v.phone||"", avatar:v.avatar||"", skills:m.role==="student"?m.tags.skills:[], interests:m.role==="student"?m.tags.interests:[], researchAreas:m.role==="teacher"?m.tags.researchAreas:[], expertise:m.role==="teacher"?m.tags.expertise:[], lookingFor:m.tags.lookingFor };
         } else if (m.kind === "settings") {
           if (!v.oldPassword) { m.error = "Enter your current password to confirm this change."; renderModal(); return; }
           if (v.newUsername && v.newUsername !== (pc.me && pc.me.username)) {
@@ -2113,7 +2122,7 @@ function homeHtml() {
       /* ================= Render ================= */
 
       /* ================= Project chat (real accounts, members only) ================= */
-      var pc = { loaded: false, me: null, guest: false, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", error: "", sig: "" };
+      var pc = { loaded: false, me: null, guest: false, profile: null, projects: [], savedPostIds: [], connections: [], sentRequests: [], receivedRequests: [], open: null, messenger: {publicMessages:[],directThreads:[]}, mode: "login", roleChoice: null, error: "", sig: "" };
       function pcTime(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
       function pcFind(id) { return pc.projects.filter(function (p) { return p.id === id; })[0]; }
       function pcRoom(p, inlineMode) {
@@ -2194,7 +2203,7 @@ function homeHtml() {
         if (e.target && e.target.id === "auth-form") {
           e.preventDefault();
           pc.error = "";
-          pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name") });
+          pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name"), role: pc.roleChoice });
         }
       });
       document.addEventListener("click", function (e) {
@@ -2212,6 +2221,8 @@ function homeHtml() {
         var rawId = el.getAttribute("data-id");
         switch (el.getAttribute("data-pc")) {
           case "mode": pc.mode = pc.mode === "login" ? "register" : "login"; pc.error = ""; render(); break;
+          case "role": pc.roleChoice = el.getAttribute("data-role")==="teacher"?"teacher":"student"; pc.mode="login"; pc.error=""; render(); break;
+          case "role-back": pc.roleChoice=null; pc.error=""; render(); break;
           case "auth": pc.open = null; pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name") }); break;
           case "logout": pc.open = null; pcAct("POST", "/api/auth/logout", {}); break;
           case "join": pc.openGroupId=id; pcAct("POST", "/api/projects/join", { id: id }); break;
@@ -2257,13 +2268,23 @@ function homeHtml() {
       var TABS = [["home", "Home"], ["discover", "Discover"], ["people", "People"], ["chat", "Chat"], ["activity", "Activity"], ["profile", "Profile"]];
       function authPageHtml() {
         var registering = pc.mode === "register";
-        return '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo">✦</div><div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div><div style="font-size:.72rem;color:#aab3ca;letter-spacing:.12em;text-transform:uppercase">Your campus. Your community.</div></div></div>' +
-          '<p class="hero-kicker" style="color:#9c96ff">WELCOME TO YOUR CAMPUS</p><h1 class="auth-title">' + (registering ? 'Create your account.' : 'Find your people.') + '</h1><p class="auth-sub">' + (registering ? 'Join a community of students building things together.' : 'Sign in to discover projects, meet collaborators and build together.') + '</p>' +
+        var roleName = pc.roleChoice === "teacher" ? "Teacher" : "Student";
+        var brand = '<div class="auth-brand"><div class="auth-logo">✦</div><div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div><div style="font-size:.72rem;color:#aab3ca;letter-spacing:.12em;text-transform:uppercase">Your campus. Your community.</div></div></div>';
+        if (!pc.roleChoice) {
+          return '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card auth-card-wide">'+brand+
+            '<p class="hero-kicker" style="color:#9c96ff">WELCOME TO CAMPUSCONNECT</p><h1 class="auth-title">How will you use CampusConnect?</h1><p class="auth-sub">Choose the role that best describes you. We’ll tailor your account and profile experience to match.</p>'+
+            '<div class="role-choice-grid"><button type="button" class="role-choice" data-pc="role" data-role="student"><span class="role-choice-icon">🎓</span><strong>I’m a student</strong><span>Discover classmates, find teams and share what you’re learning.</span><b>Continue as student →</b></button>'+
+            '<button type="button" class="role-choice" data-pc="role" data-role="teacher"><span class="role-choice-icon">▤</span><strong>I’m a teacher</strong><span>Share your academic expertise, research interests and opportunities.</span><b>Continue as teacher →</b></button></div>'+
+            '<p class="role-choice-note">You can create a new account or log in after choosing your role. Roles are self-selected and are not verified yet.</p></div></section>';
+        }
+        return '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card">'+brand+
+          '<button type="button" class="auth-back" data-pc="role-back">← Change role</button><p class="role-context">'+roleName+' account</p>'+
+          '<p class="hero-kicker" style="color:#9c96ff">WELCOME TO YOUR CAMPUS</p><h1 class="auth-title">' + (registering ? 'Create your account.' : 'Welcome back.') + '</h1><p class="auth-sub">' + (registering ? 'Set up your '+roleName.toLowerCase()+' account to join the campus community.' : 'Sign in to continue as a '+roleName.toLowerCase()+'.') + '</p>' +
           (pc.error ? '<p class="auth-error" role="alert">' + esc(pc.error) + '</p>' : '') +
-          '<form id="auth-form"><input class="auth-field" id="pc-user" placeholder="Username" autocomplete="username" required maxlength="40" />' +
+          '<form id="auth-form"><input class="auth-field" id="pc-user" placeholder="Username" autocomplete="username" required maxlength="20" />' +
           (registering ? '<input class="auth-field" id="pc-name" placeholder="Your full name" autocomplete="name" required maxlength="80" />' : '') +
           '<input class="auth-field" id="pc-pass" type="password" placeholder="Password (at least 6 characters)" autocomplete="' + (registering ? 'new-password' : 'current-password') + '" required minlength="6" />' +
-          '<button class="auth-submit" type="submit">' + (registering ? 'Create account →' : 'Log in →') + '</button></form>' +
+          '<button class="auth-submit" type="submit">' + (registering ? 'Create '+roleName.toLowerCase()+' account →' : 'Log in →') + '</button></form>' +
           '<button class="auth-switch" type="button" data-pc="mode">' + (registering ? 'Already have an account? Log in' : 'New to CampusConnect? Create an account') + '</button>' +
           (!registering ? '<button class="auth-switch" type="button" data-action="guest-login" style="margin-top:.5rem;color:#fff;font-weight:700">Continue as Guest →</button>' : '') + '</div></section>';
       }
