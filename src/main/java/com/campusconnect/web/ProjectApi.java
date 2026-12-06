@@ -116,6 +116,7 @@ public final class ProjectApi {
         // Password hashing is slow, so these calls run without holding this object's lock.
         if (method.equals("POST") && path.equals("/api/auth/register")) {
             String role = rawString(data, "role");
+            if (role.isEmpty()) role = "student"; // Backward compatibility for older API clients.
             if (!role.equals("student") && !role.equals("teacher")) throw new CampusException("Choose Student or Teacher first.");
             String t = accounts.register(Json.getString(data, "username"), rawString(data, "password"),
                     Json.getString(data, "name"), role);
