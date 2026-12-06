@@ -48,13 +48,14 @@ public final class ProjectApi {
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
     private final Map<String, Long> lastSeen = new HashMap<>();
     private static final class Profile {
-        String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", facebook="", whatsapp="", instagram="", x="", phone="", avatar="";
+        String name="", handle="", role="student", designation="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", facebook="", whatsapp="", instagram="", x="", phone="", avatar="";
+        List<String> researchAreas=new ArrayList<>(), expertise=new ArrayList<>();
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
         String toJson() {
-            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"role\":"+Json.quote(role)+",\"designation\":"+Json.quote(designation)+",\"researchAreas\":"+Json.strings(researchAreas)+",\"expertise\":"+Json.strings(expertise)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
         String toPublicJson() {
-            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"role\":"+Json.quote(role)+",\"designation\":"+Json.quote(designation)+",\"researchAreas\":"+Json.strings(researchAreas)+",\"expertise\":"+Json.strings(expertise)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
     }
 
@@ -114,13 +115,21 @@ public final class ProjectApi {
     public Result route(String method, String path, Map<String, Object> data, String token) throws CampusException {
         // Password hashing is slow, so these calls run without holding this object's lock.
         if (method.equals("POST") && path.equals("/api/auth/register")) {
+            String role = rawString(data, "role");
+            if (!role.equals("student") && !role.equals("teacher")) throw new CampusException("Choose Student or Teacher first.");
             String t = accounts.register(Json.getString(data, "username"), rawString(data, "password"),
-                    Json.getString(data, "name"));
+                    Json.getString(data, "name"), role);
             return new Result(stateJson(accounts.usernameFor(t)), t, false);
         }
         if (method.equals("POST") && path.equals("/api/auth/login")) {
             String t = accounts.login(Json.getString(data, "username"), rawString(data, "password"));
-            return new Result(stateJson(accounts.usernameFor(t)), t, false);
+            String signedInUser = accounts.usernameFor(t);
+            String selectedRole = rawString(data, "role");
+            if (!selectedRole.isEmpty() && !accounts.roleFor(signedInUser).equals(selectedRole)) {
+                accounts.logout(t);
+                throw new CampusException("This account is registered as a " + accounts.roleFor(signedInUser) + ". Choose that role to log in.");
+            }
+            return new Result(stateJson(signedInUser), t, false);
         }
         if (method.equals("POST") && path.equals("/api/auth/logout")) {
             accounts.logout(token);
@@ -226,13 +235,17 @@ public final class ProjectApi {
         if (method.equals("GET")) return new Result(stateJson(me), null, false);
         if (!method.equals("POST")) throw new CampusException(404, "Not found.");
         Profile p = new Profile();
+        p.role = accounts.roleFor(me);
         p.name = clean(Json.getString(data,"name"),80);
         if (p.name.isEmpty()) throw new CampusException("Add your name first.");
         p.handle = clean(Json.getString(data,"handle"),30);
         if (!p.handle.isEmpty() && !p.handle.matches("[A-Za-z0-9._]{3,30}")) throw new CampusException("Username must be 3-30 characters and use only letters, numbers, dots or underscores.");
         p.university = clean(Json.getString(data,"university"),100);
         p.department = clean(Json.getString(data,"department"),80);
-        p.year = clean(Json.getString(data,"year"),40);
+        p.year = p.role.equals("student") ? clean(Json.getString(data,"year"),40) : "";
+        p.designation = p.role.equals("teacher") ? clean(Json.getString(data,"designation"),80) : "";
+        p.researchAreas = p.role.equals("teacher") ? Json.getStrings(data,"researchAreas",20,50) : new ArrayList<>();
+        p.expertise = p.role.equals("teacher") ? Json.getStrings(data,"expertise",20,50) : new ArrayList<>();
         p.bio = clean(Json.getString(data,"bio"),500);
         p.github = safeUrl(Json.getString(data,"github"));
         p.linkedin = safeUrl(Json.getString(data,"linkedin"));
@@ -242,8 +255,8 @@ public final class ProjectApi {
         p.instagram = safeUrl(Json.getString(data,"instagram"));
         p.x = safeUrl(Json.getString(data,"x"));
         p.phone = clean(Json.getString(data,"phone"),30).replaceAll("[^0-9+() -]", "");
-        p.skills = Json.getStrings(data,"skills",20,50);
-        p.interests = Json.getStrings(data,"interests",20,50);
+        p.skills = p.role.equals("teacher") ? p.expertise : Json.getStrings(data,"skills",20,50);
+        p.interests = p.role.equals("teacher") ? p.researchAreas : Json.getStrings(data,"interests",20,50);
         p.lookingFor = Json.getStrings(data,"lookingFor",10,60);
         String avatar = Json.getString(data,"avatar");
         if (!avatar.isEmpty()) {
@@ -524,7 +537,8 @@ public final class ProjectApi {
             sb.append("null");
         } else {
             sb.append("{\"username\":").append(Json.quote(me))
-                    .append(",\"name\":").append(Json.quote(publicName(me))).append('}');
+                    .append(",\"name\":").append(Json.quote(publicName(me)))
+                    .append(",\"role\":").append(Json.quote(accounts.roleFor(me))).append('}');
         }
         sb.append(",\"projects\":[");
         for (int i = 0; i < projects.size(); i++) {
