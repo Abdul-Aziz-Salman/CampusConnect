@@ -2010,6 +2010,10 @@ function homeHtml() {
       document.addEventListener("click", function(e) {
         if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("data-profile-preview-overlay")){state.profilePreviewUser=null;state.profilePreviewDetails=false;render();return;}
         if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("data-profile-photo-overlay")){state.profilePhotoSrc="";render();return;}
+        var profileClose=e.target.closest("[data-profile-preview-close]");
+        if(profileClose){state.profilePreviewUser=null;state.profilePreviewDetails=false;render();return;}
+        var postFilter=e.target.closest("[data-profile-post-filter]");
+        if(postFilter){state.profilePreviewFilter=postFilter.getAttribute("data-profile-post-filter");render();return;}
         var photo=e.target.closest("[data-profile-photo]");
         if(photo){state.profilePhotoSrc=photo.getAttribute("data-profile-photo");render();return;}
         var preview=e.target.closest("[data-profile-preview]");
@@ -2116,7 +2120,7 @@ function homeHtml() {
           }
           pcApply(s, true);
           if (path === "/api/auth/login" || path === "/api/auth/register") {
-            state.tab = "discover";
+            state.tab = "home";
             render();
             loadState();
           } else {
