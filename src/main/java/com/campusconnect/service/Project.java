@@ -31,7 +31,7 @@ public class Project {
     }
 
     private final int id;
-    private final String owner;
+    private String owner;
     private final String title;
     private final String description;
     private final String type;
@@ -86,6 +86,17 @@ public class Project {
 
     public String getOwner() {
         return owner;
+    }
+
+    /** Rename all references to a member when their login username changes. */
+    public synchronized void renameUser(String oldName, String newName) {
+        if (owner.equals(oldName)) owner = newName;
+        if (members.remove(oldName)) members.add(newName);
+        if (pendingRequests.remove(oldName)) pendingRequests.add(newName);
+        for (int i=0;i<messages.size();i++) {
+            Entry e=messages.get(i);
+            if(e.user.equals(oldName)) messages.set(i,new Entry(newName,e.body,e.time));
+        }
     }
 
     public String getTitle() {
