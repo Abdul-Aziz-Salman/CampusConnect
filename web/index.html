@@ -1422,7 +1422,7 @@ function homeHtml() {
         if(!msgs.length) h+='<div class="card-empty">No messages yet. Start the conversation.</div>';
         msgs.forEach(function(m){
           var mine=!!m.mine, sender=m.name||m.from||"Student", username=m.from||m.username||"";
-          h+='<div class="cc-chat-message'+(mine?' mine':'')+'">'+messengerAvatar(username,sender,mine,36)+'<div class="cc-chat-bubble"><div class="cc-chat-sender">'+esc(mine?"You":sender)+'</div><p>'+esc(m.body)+'</p><time>'+((m.time)?pcTime(m.time):"")+'</time></div></div>';
+          h+='<div class="cc-chat-message'+(mine?' mine':'')+'">'+messengerAvatar(username,sender,mine,36)+'<div class="cc-chat-bubble"><div class="cc-chat-sender">'+(mine?"You":'<button type="button" data-profile-preview="'+esc(username)+'" style="border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer">'+esc(sender)+'</button>')+'</div><p>'+esc(m.body)+'</p><time>'+((m.time)?pcTime(m.time):"")+'</time></div></div>';
         });
         h+='</div><div class="composer"><div class="composer-row"><input class="input" id="messenger-input" maxlength="1000" placeholder="Write a message…" autocomplete="off"><button class="btn-primary" data-messenger-send="'+esc(active.key)+'">Send</button></div></div>';
         h+='</div></div></section>';
