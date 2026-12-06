@@ -1133,7 +1133,7 @@ function homeHtml() {
          if(recent.length)h+='<div class="grid-cards">'+recent.map(groupPostCardHtml).join('')+'</div>';
          else h+='<div class="home-panel"><strong>No opportunities yet</strong><p class="t-sub">Start the community by sharing a study group, project or research idea.</p><button type="button" class="btn-primary" data-action="open-post-form">Create the first post</button></div>';
          h+='</section><aside class="home-panel"><div class="home-section-head"><div><h2>Meet your community</h2><p>Students ready to connect.</p></div><button type="button" class="home-text-link" data-action="goto" data-tab="people">View all →</button></div>';
-         if(users.length)h+='<div class="home-people-list">'+users.slice(0,4).map(function(u){var p=u.profile||{},initial=(u.name||u.username||"?").slice(0,1).toUpperCase();var av=u.avatar?'<img src="'+esc(u.avatar)+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc(initial)+'</span>';return '<div class="home-person">'+av+'<div class="home-person-copy"><strong>'+esc(u.name||u.username)+'</strong><span>'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</span></div><button type="button" class="link-btn" data-open-dm="'+esc(u.username)+'">Message</button></div>';}).join('')+'</div>';
+         if(users.length)h+='<div class="home-people-list">'+users.slice(0,4).map(function(u){var p=u.profile||{},initial=(u.name||u.username||"?").slice(0,1).toUpperCase();var av=u.avatar?'<img src="'+esc(u.avatar)+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc(initial)+'</span>';var avatar=p.avatar?'<button type="button" data-profile-photo="'+esc(p.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(p.avatar)+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover"></button>':av;return '<div class="home-person">'+avatar+'<div class="home-person-copy"><button type="button" data-profile-preview="'+esc(u.username)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;text-align:left;cursor:pointer">'+esc(u.name||u.username)+'</button><span>'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</span></div><button type="button" class="link-btn" data-open-dm="'+esc(u.username)+'">Message</button></div>';}).join('')+'</div>';
          else h+='<p class="t-sub">As more students join, you will see community members here.</p>';
          h+='</aside></div></section>';return h;
        }
@@ -1355,7 +1355,7 @@ function homeHtml() {
           var user = (pc.messenger.users || []).filter(function (u) { return u.username === username; })[0];
           if (user && user.profile && user.profile.avatar) src = user.profile.avatar;
         }
-        if (src) return '<img class="cc-chat-avatar" src="' + esc(src) + '" alt="' + esc(name || "Student") + '" style="width:' + size + 'px;height:' + size + 'px">';
+        if (src) return '<button type="button" data-profile-photo="' + esc(src) + '" style="border:0;background:none;padding:0;line-height:0;cursor:zoom-in"><img class="cc-chat-avatar" src="' + esc(src) + '" alt="' + esc(name || "Student") + '" style="width:' + size + 'px;height:' + size + 'px"></button>';
         return '<span class="cc-chat-avatar cc-chat-avatar-fallback" style="width:' + size + 'px;height:' + size + 'px">' + esc((name || "S").trim().slice(0,1).toUpperCase()) + '</span>';
       }
       function chatHtml() {
