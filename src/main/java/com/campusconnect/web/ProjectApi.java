@@ -48,13 +48,13 @@ public final class ProjectApi {
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
     private final Map<String, Long> lastSeen = new HashMap<>();
     private static final class Profile {
-        String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
+        String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", facebook="", whatsapp="", instagram="", x="", phone="", avatar="";
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
         String toJson() {
-            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
         String toPublicJson() {
-            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
     }
 
@@ -200,6 +200,11 @@ public final class ProjectApi {
         p.github = safeUrl(Json.getString(data,"github"));
         p.linkedin = safeUrl(Json.getString(data,"linkedin"));
         p.portfolio = safeUrl(Json.getString(data,"portfolio"));
+        p.facebook = safeUrl(Json.getString(data,"facebook"));
+        p.whatsapp = safeUrl(Json.getString(data,"whatsapp"));
+        p.instagram = safeUrl(Json.getString(data,"instagram"));
+        p.x = safeUrl(Json.getString(data,"x"));
+        p.phone = clean(Json.getString(data,"phone"),30).replaceAll("[^0-9+() -]", "");
         p.skills = Json.getStrings(data,"skills",20,50);
         p.interests = Json.getStrings(data,"interests",20,50);
         p.lookingFor = Json.getStrings(data,"lookingFor",10,60);
@@ -651,7 +656,7 @@ public final class ProjectApi {
                         Map<String,Object> m=(Map<String,Object>)entry.getValue(); Profile p=new Profile();
                         p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
                         p.year=Json.getString(m,"year"); p.bio=Json.getString(m,"bio"); p.github=Json.getString(m,"github");
-                        p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.avatar=Json.getString(m,"avatar");
+                        p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.facebook=Json.getString(m,"facebook"); p.whatsapp=Json.getString(m,"whatsapp"); p.instagram=Json.getString(m,"instagram"); p.x=Json.getString(m,"x"); p.phone=Json.getString(m,"phone"); p.avatar=Json.getString(m,"avatar");
                         p.skills=Json.getStrings(m,"skills",20,50); p.interests=Json.getStrings(m,"interests",20,50); p.lookingFor=Json.getStrings(m,"lookingFor",10,60);
                         profiles.put((String)entry.getKey(),p);
                     }
