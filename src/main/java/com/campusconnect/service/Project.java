@@ -140,6 +140,13 @@ public class Project {
     public synchronized List<String> memberUsernames() { return new ArrayList<>(members); }
     public synchronized List<String> pendingUsernames() { return new ArrayList<>(pendingRequests); }
 
+    /** Removes a member at the owner's request. The owner cannot remove themselves. */
+    public synchronized void removeMember(String ownerUsername, String memberUsername) throws CampusException {
+        if (!owner.equals(ownerUsername)) throw new CampusException(403, "Only the group owner can remove members.");
+        if (owner.equals(memberUsername)) throw new CampusException("The group owner cannot be removed.");
+        if (!members.remove(memberUsername)) throw new CampusException("That account is not a member of this group.");
+    }
+
     public synchronized void leave(String username) throws CampusException {
         if (owner.equals(username)) {
             throw new CampusException("The owner can't leave. Delete the project instead.");
@@ -189,7 +196,7 @@ public class Project {
                 .append(",\"createdAt\":").append(createdAt)
                 .append(",\"skillsNeeded\":").append(Json.strings(skillsNeeded))
                 .append(",\"tags\":").append(Json.strings(tags))
-                .append(",\"owner\":").append(Json.quote(accounts.displayName(owner)))
+                .append(",\"owner\":").append(Json.quote(accounts.displayName(owner))).append(",\"ownerUsername\":").append(Json.quote(owner))
                 .append(",\"memberCount\":").append(members.size())
                 .append(",\"isMember\":").append(member)
                 .append(",\"isOwner\":").append(owner.equals(viewer))
