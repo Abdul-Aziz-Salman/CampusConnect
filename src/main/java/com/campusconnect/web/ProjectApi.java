@@ -209,6 +209,10 @@ public final class ProjectApi {
         }
         readTimes.keySet().removeIf(k -> k.startsWith(oldName+":") || k.contains(":dm:"+oldName));
         readTimes.putAll(moved);
+        for(int i=0;i<publicMessages.size();i++) {
+            ChatEntry e=publicMessages.get(i);
+            if(e.from.equals(oldName)) publicMessages.set(i,new ChatEntry(newName,e.to,e.body,e.time));
+        }
         for(int i=0;i<directMessages.size();i++) {
             ChatEntry e=directMessages.get(i);
             directMessages.set(i,new ChatEntry(e.from.equals(oldName)?newName:e.from,
