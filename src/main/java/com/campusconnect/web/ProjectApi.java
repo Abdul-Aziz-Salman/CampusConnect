@@ -713,10 +713,11 @@ public final class ProjectApi {
                 for(Map.Entry<?,?> entry: ((Map<?,?>)profileData).entrySet()) {
                     if(entry.getKey() instanceof String && entry.getValue() instanceof Map) {
                         Map<String,Object> m=(Map<String,Object>)entry.getValue(); Profile p=new Profile();
-                        p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
+                        p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.role=Json.getString(m,"role").equals("teacher")?"teacher":"student"; p.designation=Json.getString(m,"designation"); p.researchAreas=Json.getStrings(m,"researchAreas",20,50); p.expertise=Json.getStrings(m,"expertise",20,50); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
                         p.year=Json.getString(m,"year"); p.bio=Json.getString(m,"bio"); p.github=Json.getString(m,"github");
                         p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.facebook=Json.getString(m,"facebook"); p.whatsapp=Json.getString(m,"whatsapp"); p.instagram=Json.getString(m,"instagram"); p.x=Json.getString(m,"x"); p.phone=Json.getString(m,"phone"); p.avatar=Json.getString(m,"avatar");
                         p.skills=Json.getStrings(m,"skills",20,50); p.interests=Json.getStrings(m,"interests",20,50); p.lookingFor=Json.getStrings(m,"lookingFor",10,60);
+                        if(p.role.equals("teacher")){if(p.expertise.isEmpty())p.expertise=p.skills;if(p.researchAreas.isEmpty())p.researchAreas=p.interests;}
                         profiles.put((String)entry.getKey(),p);
                     }
                 }
