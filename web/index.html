@@ -735,7 +735,11 @@
         chatOriginTab: null,
         profilePreviewUser: null,
         profilePreviewDetails: false,
+        profilePreviewFilter: "all",
         profilePhotoSrc: "",
+        groupMembersExpanded: false,
+        groupManageOpen: false,
+        groupManageTab: "members",
         chatSection: "public",
         pinnedChatKeys: [],
         demoA: null,
@@ -1250,6 +1254,8 @@ function homeHtml() {
       }
 
       function findAccount(username) {
+        if(!username)return null;
+        if(pc.me&&pc.me.username===username)return {username:pc.me.username,name:(pc.profile&&pc.profile.name)||pc.me.name||pc.me.username,profile:pc.profile||{},online:true};
         return (pc.messenger.users || []).filter(function(u){return u.username===username;})[0] || null;
       }
       function profilePreviewHtml() {
@@ -1257,7 +1263,7 @@ function homeHtml() {
         if(!state.profilePreviewUser)return "";
         var u=findAccount(state.profilePreviewUser);if(!u)return "";
         var p=u.profile||{},pic=p.avatar?'<button type="button" data-profile-photo="'+esc(p.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(p.avatar)+'" alt="Profile photo" style="width:76px;height:76px;object-fit:cover;border-radius:50%"></button>':'<span class="inbox-avatar" style="width:76px;height:76px;font-size:1.8rem">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
-        var allPosts=(pc.projects||[]).filter(function(x){return x.owner===u.username||x.owner===u.name||x.ownerName===u.name;});
+        var allPosts=(pc.projects||[]).filter(function(x){return x.ownerUsername===u.username||x.owner===u.username||x.owner===u.name||x.ownerName===u.name;});
         var filter=state.profilePreviewFilter||"all",posts=filter==="all"?allPosts:allPosts.filter(function(x){return x.type===filter;});
         var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card" role="dialog" aria-modal="true" style="width:min(100%,900px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-profile-preview-close aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</p></div></div>';
         if(!state.profilePreviewDetails){
@@ -1305,7 +1311,7 @@ function homeHtml() {
             (p.university || p.department ? '<p class="t-sub" style="margin-top:.6rem">' + esc([p.department,p.university].filter(Boolean).join(' · ')) + '</p>' : '') +
             ((p.skills || []).length ? '<div class="chip-row" style="margin-top:.6rem">' + p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('') + '</div>' : '') +
             (p.bio ? '<p style="font-size:.85rem;margin-top:.6rem">' + esc(p.bio) + '</p>' : '') +
-            '<div class="actions-row" style="margin-top:.7rem">' + controls + '<button type="button" class="btn-ghost" data-chat-thread="dm:' + esc(u.username) + '">Message</button></div></article>';
+            '<div class="actions-row" style="margin-top:.7rem">' + controls + '<button type="button" class="btn-ghost" data-profile-preview="' + esc(u.username) + '">View profile</button><button type="button" class="btn-ghost" data-chat-thread="dm:' + esc(u.username) + '">Message</button></div></article>';
         }
         function findUsers(names) { return names.map(function(name){return accounts.filter(function(u){return u.username===name;})[0];}).filter(function(u){return !!u && matches(u);}); }
         var connectedUsers = findUsers(connected);
