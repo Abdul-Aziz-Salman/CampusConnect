@@ -133,6 +133,14 @@ public final class ProjectApi {
             lastSeen.put(me, System.currentTimeMillis());
             return new Result(stateJson(me), null, false);
         }
+        if (method.equals("POST") && path.equals("/api/auth/change-username")) {
+            if (me == null) throw new CampusException(401, "Log in first.");
+            String next = rawString(data, "newUsername").trim().toLowerCase(java.util.Locale.ROOT);
+            accounts.changeUsername(me, rawString(data, "currentPassword"), next);
+            renameAccountReferences(me, next);
+            markDirty();
+            return new Result(stateJson(next), null, false);
+        }
         if (method.equals("POST") && path.equals("/api/auth/change-password")) {
             if (me == null) throw new CampusException(401, "Log in first.");
             accounts.changePassword(me, token, rawString(data,"oldPassword"), rawString(data,"newPassword"));
@@ -182,6 +190,31 @@ public final class ProjectApi {
 
         markDirty();
         return new Result(stateJson(me), null, false);
+    }
+
+    private synchronized void renameAccountReferences(String oldName, String newName) {
+        if(oldName.equals(newName)) return;
+        if(profiles.containsKey(oldName)) profiles.put(newName,profiles.remove(oldName));
+        if(savedPosts.containsKey(oldName)) savedPosts.put(newName,savedPosts.remove(oldName));
+        if(connections.containsKey(oldName)) connections.put(newName,connections.remove(oldName));
+        if(connectionRequests.containsKey(oldName)) connectionRequests.put(newName,connectionRequests.remove(oldName));
+        for(Set<String> values:connections.values()) if(values.remove(oldName)) values.add(newName);
+        for(Set<String> values:connectionRequests.values()) if(values.remove(oldName)) values.add(newName);
+        if(lastSeen.containsKey(oldName)) lastSeen.put(newName,lastSeen.remove(oldName));
+        Map<String,Long> moved=new HashMap<>();
+        for(Map.Entry<String,Long> e:readTimes.entrySet()) {
+            String key=e.getKey();
+            String next=key.replace(oldName+":",newName+":").replace(":dm:"+oldName,":dm:"+newName);
+            if(!next.equals(key)) moved.put(next,e.getValue());
+        }
+        readTimes.keySet().removeIf(k -> k.startsWith(oldName+":") || k.contains(":dm:"+oldName));
+        readTimes.putAll(moved);
+        for(int i=0;i<directMessages.size();i++) {
+            ChatEntry e=directMessages.get(i);
+            directMessages.set(i,new ChatEntry(e.from.equals(oldName)?newName:e.from,
+                    e.to.equals(oldName)?newName:e.to,e.body,e.time));
+        }
+        for(Project project:projects) project.renameUser(oldName,newName);
     }
 
     private synchronized Result routeProfile(String method, Map<String,Object> data, String me) throws CampusException {
