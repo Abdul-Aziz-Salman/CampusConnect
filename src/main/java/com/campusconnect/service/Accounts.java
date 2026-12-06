@@ -166,6 +166,25 @@ public class Accounts {
         throw new CampusException("Wrong username or password.");
     }
 
+    /** Changes a login username after checking the current password. */
+    public void changeUsername(String username, String password, String newUsername) throws CampusException {
+        String oldName=normalize(username), next=normalize(newUsername);
+        if (!next.matches("[a-z0-9_]{3,20}")) throw new CampusException("Username must be 3 to 20 letters, numbers or underscores.");
+        synchronized(this) {
+            User user=users.get(oldName);
+            if(user==null || !MessageDigest.isEqual(hash(password,user.salt,user.iterations),user.hash))
+                throw new CampusException("Current password is incorrect.");
+            if(!oldName.equals(next) && users.containsKey(next)) throw new CampusException("That username is already taken.");
+            if(!oldName.equals(next)) {
+                users.remove(oldName);
+                users.put(next,new User(next,user.name,user.salt,user.hash,user.iterations));
+                for(Map.Entry<String,Session> e:sessions.entrySet())
+                    if(e.getValue().username.equals(oldName)) e.setValue(new Session(next,e.getValue().expires));
+            }
+        }
+        onChange.run();
+    }
+
     /** Changes a password after verifying the current password; other sessions are revoked. */
     public void changePassword(String username, String currentToken, String oldPassword, String newPassword)
             throws CampusException {
