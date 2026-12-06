@@ -676,6 +676,8 @@
       .cc-mobile-menu,.cc-mobile-scrim{display:none}
       @media(max-width:900px){
         .cc-shell{display:block;min-height:100vh}
+        .cc-sidebar{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+        .cc-side-logout{margin-top:.65rem;flex:0 0 auto;position:sticky;bottom:0;background:#171b2b;z-index:2}
         .cc-sidebar{position:fixed;inset:0 auto 0 0;display:flex;width:min(280px,82vw);height:100dvh;min-height:100vh;padding:1.1rem 1rem;border-right:1px solid rgba(160,170,220,.2);border-bottom:0;transform:translateX(-105%);transition:transform .22s ease;z-index:120;overflow-y:auto;box-shadow:18px 0 50px rgba(0,0,0,.38)}
         .cc-shell.cc-mobile-nav-open .cc-sidebar{transform:translateX(0)}
         .cc-brand{justify-content:flex-start;padding:.25rem .2rem 1.1rem}
@@ -730,6 +732,12 @@
         openGroupId: null,
         chatThread: "public",
         chatMobileOpen: false,
+        chatOriginTab: null,
+        profilePreviewUser: null,
+        profilePreviewDetails: false,
+        profilePhotoSrc: "",
+        chatSection: "public",
+        pinnedChatKeys: [],
         demoA: null,
         demoB: null,
         actionError: "",
@@ -1239,6 +1247,22 @@ function homeHtml() {
         return h+'</section>';
       }
 
+      function findAccount(username) {
+        return (pc.messenger.users || []).filter(function(u){return u.username===username;})[0] || null;
+      }
+      function profilePreviewHtml() {
+        if(state.profilePhotoSrc) return '<div data-action="profile-photo-close" style="position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.84);display:grid;place-items:center;padding:1rem"><button type="button" class="btn-ghost" data-action="profile-photo-close" style="position:absolute;top:1rem;right:1rem">Close ✕</button><img src="'+esc(state.profilePhotoSrc)+'" alt="Profile photo" style="max-width:92vw;max-height:82vh;object-fit:contain;border-radius:1rem"></div>';
+        if(!state.profilePreviewUser)return "";
+        var u=findAccount(state.profilePreviewUser);if(!u)return "";
+        var p=u.profile||{},pic=p.avatar?'<button type="button" data-profile-photo="'+esc(p.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(p.avatar)+'" alt="" style="width:76px;height:76px;object-fit:cover;border-radius:50%"></button>':'<span class="inbox-avatar" style="width:76px;height:76px;font-size:1.8rem">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
+        var posts=(pc.projects||[]).filter(function(x){return x.owner===u.username||x.owner===u.name||x.ownerName===u.name;});
+        var h='<div data-action="profile-preview-close" style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.8);backdrop-filter:blur(8px);display:grid;place-items:center;padding:1rem;overflow:auto"><section class="card" role="dialog" aria-modal="true" style="width:min(100%,540px);max-height:88vh;overflow:auto;padding:1.25rem" onclick="event.stopPropagation()"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">MEMBER PROFILE</span><button type="button" class="btn-ghost" data-action="profile-preview-close">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</p></div></div><p style="line-height:1.55">'+esc(p.bio||"No bio added yet.")+'</p>';
+        if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join("")+'</div>';
+        if(p.interests&&p.interests.length)h+='<div class="mini-label" style="margin-top:.7rem">INTERESTS</div><div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join("")+'</div>';
+        h+='<div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-action="profile-preview-details">'+(state.profilePreviewDetails?"Hide details":"View details")+'</button></div>';
+        if(state.profilePreviewDetails){h+='<div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem"><h3>Full profile</h3>';[["University",p.university],["Department",p.department],["Study year",p.year],["Looking for",(p.lookingFor||[]).join(" · ")],["GitHub",p.github],["LinkedIn",p.linkedin],["Portfolio",p.portfolio]].forEach(function(x){if(x[1])h+='<p><strong>'+x[0]+':</strong> '+esc(x[1])+'</p>';});h+='<h3>Posts</h3>'+(posts.length?posts.map(function(x){return '<article class="profile-info-card"><strong>'+esc(x.title)+'</strong><p>'+esc(x.description||"")+'</p></article>';}).join(""):'<p class="t-sub">No posts to show yet.</p>')+'</div>';}
+        return h+'</section></div>';
+      }
       function peopleHtml() {
         var accounts = (pc.messenger && pc.messenger.users) || [];
         var q = (state.peopleSearch || "").toLowerCase();
@@ -1252,13 +1276,13 @@ function homeHtml() {
         }
         function personCard(u, action) {
           var p = u.profile || {};
-          var pic = p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover">' : '<span class="inbox-avatar">' + esc((u.name || u.username).slice(0,1).toUpperCase()) + '</span>';
+          var pic = p.avatar ? '<button type="button" data-profile-photo="' + esc(p.avatar) + '" style="border:0;background:none;padding:0;cursor:zoom-in"><img src="' + esc(p.avatar) + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover"></button>' : '<button type="button" data-profile-preview="' + esc(u.username) + '" style="border:0;background:none;padding:0;cursor:pointer"><span class="inbox-avatar">' + esc((u.name || u.username).slice(0,1).toUpperCase()) + '</span></button>';
           var controls = '';
           if (action === "connected") controls = '<span class="chip chip-teal">Connected</span>';
           else if (action === "sent") controls = '<button type="button" class="btn-ghost" data-pc="cancel-request" data-id="' + esc(u.username) + '">Cancel request</button>';
           else if (action === "incoming") controls = '<button type="button" class="btn-primary" data-pc="accept-request" data-id="' + esc(u.username) + '">Accept</button><button type="button" class="btn-ghost" data-pc="decline-request" data-id="' + esc(u.username) + '">Decline</button>';
           else controls = '<button type="button" class="btn-primary" data-pc="request" data-id="' + esc(u.username) + '">Connect</button>';
-          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><strong>' + esc(u.name) + '</strong><p class="t-sub">@' + esc(p.handle || u.username) + ' · <span style="color:' + (u.online ? '#34d399' : 'var(--dim)') + '">' + (u.online ? '● Active now' : '○ Offline') + '</span></p></div></div>' +
+          return '<article class="card"><div style="display:flex;align-items:center;gap:.7rem">' + pic + '<div style="min-width:0;flex:1"><button type="button" data-profile-preview="' + esc(u.username) + '" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;cursor:pointer;text-align:left">' + esc(u.name) + '</button><p class="t-sub">@' + esc(p.handle || u.username) + ' · <span style="color:' + (u.online ? '#34d399' : 'var(--dim)') + '">' + (u.online ? '● Active now' : '○ Offline') + '</span></p></div></div>' +
             (p.university || p.department ? '<p class="t-sub" style="margin-top:.6rem">' + esc([p.department,p.university].filter(Boolean).join(' · ')) + '</p>' : '') +
             ((p.skills || []).length ? '<div class="chip-row" style="margin-top:.6rem">' + p.skills.slice(0,6).map(function(x){return chipHtml(x);}).join('') + '</div>' : '') +
             (p.bio ? '<p style="font-size:.85rem;margin-top:.6rem">' + esc(p.bio) + '</p>' : '') +
@@ -1972,6 +1996,12 @@ function homeHtml() {
         if (pick === "b") { state.demoB = Number(e.target.value); render(); }
       });
       document.addEventListener("click", function(e) {
+        var photo=e.target.closest("[data-profile-photo]");
+        if(photo){state.profilePhotoSrc=photo.getAttribute("data-profile-photo");render();return;}
+        var preview=e.target.closest("[data-profile-preview]");
+        if(preview){state.profilePreviewUser=preview.getAttribute("data-profile-preview");state.profilePreviewDetails=false;render();return;}
+        var profileMessage=e.target.closest("[data-profile-message]");
+        if(profileMessage){state.chatOriginTab=state.tab==="chat"?null:state.tab;state.chatThread="dm:"+profileMessage.getAttribute("data-profile-message");state.chatSection="connections";state.tab="chat";state.chatMobileOpen=true;state.profilePreviewUser=null;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var homeMessage=e.target.closest("[data-open-dm]");
         if(homeMessage){state.chatThread="dm:"+homeMessage.getAttribute("data-open-dm");state.tab="chat";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var accountMessage=e.target.closest("[data-account-message]");
@@ -2108,6 +2138,10 @@ function homeHtml() {
           case "delete": pc.open = null; pcAct("POST", "/api/projects/delete", { id: id }); break;
           case "open": pc.openGroupId=id; state.tab="discover"; render(); break;
           case "back": state.chatMobileOpen = false; render(); break;
+          case "chat-back": if(state.chatOriginTab){state.tab=state.chatOriginTab;state.chatOriginTab=null;} state.chatMobileOpen=false;render();break;
+          case "profile-preview-close": state.profilePreviewUser=null;state.profilePreviewDetails=false;render();break;
+          case "profile-preview-details": state.profilePreviewDetails=!state.profilePreviewDetails;render();break;
+          case "profile-photo-close": state.profilePhotoSrc="";render();break;
           case "save": {
             var currentlySaved = (pc.savedPostIds || []).indexOf(id) >= 0;
             pcAct("POST", "/api/projects/save", { id:id, saved:!currentlySaved });
@@ -2174,6 +2208,7 @@ function homeHtml() {
         else if (state.tab === "messages") h += messagesHtml();
         else if (state.tab === "activity") h += activityHtml() + badgesHtml();
         else if (state.tab === "profile") h += profileHtml();
+        h += profilePreviewHtml();
         var chatUnreadCount = state.tab === "chat" ? 0 : ((pc.messenger.publicUnread||0) + (pc.messenger.directThreads||[]).reduce(function(n,t){return n+(t.unread||0);},0) + (pc.messenger.groupUnread||[]).reduce(function(n,t){return n+(t.count||0);},0));
         var sideItems = pc.guest ? [["discover","⌕","Discover"]] : [["home","⌂","Home"],["discover","⌕","Discover"],["people","♧","People"],["chat","◌","Chat"],["activity","✦","Activity"],["profile","◎","Profile"]];
         var sideNav = sideItems.map(function(item){return '<button type="button" data-action="goto" data-tab="'+item[0]+'" aria-label="'+item[2]+'" title="'+item[2]+'"'+(state.tab===item[0]?' aria-current="page"':'')+'><span class="cc-side-icon" aria-hidden="true">'+item[1]+'</span><span>'+item[2]+'</span>'+(item[0]==="chat"&&chatUnreadCount>0?'<span class="nav-badge">'+chatUnreadCount+'</span>':'')+'</button>';}).join("");
