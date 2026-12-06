@@ -1215,7 +1215,7 @@ function homeHtml() {
             h+='</div>';
           });
           h+='</div>';
-          if(members.length>8)h+='<button type="button" class="btn-ghost" data-action="group-members-toggle" style="margin-top:.8rem">'+(state.groupMembersExpanded?'Show fewer':'Show all '+members.length+' members')+'</button>';
+          if(members.length)h+='<button type="button" class="btn-ghost" data-action="group-members-toggle" style="margin-top:.8rem">'+(state.groupMembersExpanded?'Show fewer members':'Show names & all '+members.length+' members')+'</button>';
           if(!members.length)h+='<p class="t-sub">No members yet.</p>';
         } else h+='<p class="t-sub">Member profiles become visible after you join this group.</p>';
         if(!memberMode)h+='<div class="actions-row" style="margin-top:1rem">'+(q.isPending?'<span class="joined-badge">Request pending</span>':'<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div>';
