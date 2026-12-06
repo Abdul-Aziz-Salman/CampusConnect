@@ -1387,12 +1387,25 @@ function homeHtml() {
         var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card" role="dialog" aria-modal="true" style="width:min(100%,900px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-profile-preview-close aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</p></div></div>';
         if(!state.profilePreviewDetails){
           h+='<p style="line-height:1.55">'+esc(p.bio||"No bio added yet.")+'</p>';
-          if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>';
-          if(p.interests&&p.interests.length)h+='<div class="mini-label" style="margin-top:.7rem">INTERESTS</div><div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';
+          if(p.role==="teacher"){
+            if(p.designation)h+='<p class="t-sub">'+esc(p.designation)+'</p>';
+            if(p.researchAreas&&p.researchAreas.length)h+='<div class="mini-label">RESEARCH AREAS</div><div class="chip-row">'+p.researchAreas.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';
+            if(p.expertise&&p.expertise.length)h+='<div class="mini-label" style="margin-top:.7rem">EXPERTISE</div><div class="chip-row">'+p.expertise.map(function(x){return chipHtml(x);}).join('')+'</div>';
+          }else{
+            if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>';
+            if(p.interests&&p.interests.length)h+='<div class="mini-label" style="margin-top:.7rem">INTERESTS</div><div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';
+          }
           h+='<div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-action="profile-preview-details">View full profile</button></div>';
         } else {
           h+='<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem"><h3>Profile details</h3><p style="line-height:1.6">'+esc(p.bio||"No bio added yet.")+'</p>';
-          [['University',p.university||'Not added yet'],['Department',p.department||'Not added yet'],['Study year',p.year||'Not added yet'],['Looking for',(p.lookingFor||[]).join(" · ")||'Not specified']].forEach(function(row){h+='<p><strong>'+row[0]+':</strong> '+esc(row[1])+'</p>';});
+          [['Account type',p.role==="teacher"?'Teacher':'Student'],['University / institution',p.university||'Not added yet'],['Department / field',p.department||'Not added yet'],[p.role==="teacher"?'Designation':'Study year',p.role==="teacher"?(p.designation||'Not added yet'):(p.year||'Not added yet')],['Looking for',(p.lookingFor||[]).join(" · ")||'Not specified']].forEach(function(row){h+='<p><strong>'+row[0]+':</strong> '+esc(row[1])+'</p>';});
+          if(p.role==="teacher"){
+            h+='<h4>Research areas</h4>'+(p.researchAreas&&p.researchAreas.length?'<div class="chip-row">'+p.researchAreas.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
+            h+='<h4>Areas of expertise</h4>'+(p.expertise&&p.expertise.length?'<div class="chip-row">'+p.expertise.map(function(x){return chipHtml(x);}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
+          }else{
+            h+='<h4>Skills</h4>'+(p.skills&&p.skills.length?'<div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
+            h+='<h4>Interests</h4>'+(p.interests&&p.interests.length?'<div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
+          }
           var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◎','Instagram',p.instagram],['𝕏','X',p.x],['◉','WhatsApp',p.whatsapp]].filter(function(x){return !!x[2];});
           h+='<h3 style="margin-top:1.2rem">Contact & social profiles</h3><div class="profile-link-grid">';
           if(p.phone)h+='<a class="profile-link" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'"><span>☎</span>'+esc(p.phone)+'</a>';
