@@ -1158,38 +1158,26 @@ function homeHtml() {
         return h;
       }
 
-      function groupPostCardHtml(q) {
-        var labels = {study:"Study Group", project:"Project", research:"Research", club:"Club", opportunity:"Opportunity", faculty:"Research Partner Call"};
-        var spots = Math.max(0, (q.spots || 10) - q.memberCount);
-        var h = '<article class="card discover-post-card" data-open-group="'+q.id+'">';
-        h += '<div class="discover-card-top"><span class="post-type-label">' + esc(labels[q.type] || "Campus Post") + '</span><span class="discover-post-date">' + fmtDate(q.createdAt) + '</span></div>';
-        h += '<h3 class="post-title">' + esc(q.title) + '</h3>';
-        if (q.description) h += '<p class="post-desc">' + esc(q.description) + '</p>';
-        if (q.course) h += '<div class="discover-course"><span aria-hidden="true">▦</span>' + esc(q.course) + '</div>';
-        if (q.skillsNeeded && q.skillsNeeded.length) h += '<div class="discover-card-skills"><p class="mini-label">Looking for</p><div class="chip-row">' + q.skillsNeeded.map(function(x){return chipHtml(x,"sage");}).join("") + '</div></div>';
-        if (q.tags && q.tags.length) h += '<div class="chip-row discover-tags">' + q.tags.map(function(x){return chipHtml("#"+x,"plain");}).join("") + '</div>';
-        if (q.meeting || q.deadline) { h += '<div class="discover-details">' ; if (q.meeting) h += '<p><span aria-hidden="true">◷</span> ' + esc(q.meeting) + '</p>'; if (q.deadline) h += '<p><span aria-hidden="true">⌛</span> Deadline: ' + esc(q.deadline) + '</p>'; h += '</div>'; }
-        var author=(pc.messenger.users||[]).filter(function(u){return u.username===q.owner||u.name===q.owner;})[0];
-        var authorPic=author&&author.profile&&author.profile.avatar?'<button type="button" data-profile-photo="'+esc(author.profile.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(author.profile.avatar)+'" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover"></button>':'<span class="inbox-avatar" style="width:30px;height:30px;flex-basis:30px;font-size:.8rem">'+esc((q.owner||"?").slice(0,1).toUpperCase())+'</span>';
-        h += '<div class="discover-card-footer"><div class="meta-row"><span style="display:flex;align-items:center;gap:.45rem">'+authorPic+'<span>By <button type="button" data-profile-preview="'+(author?esc(author.username):'')+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;cursor:pointer">'+esc(author?author.name:q.owner)+'</button></span></span><span><strong>' + q.memberCount + '</strong> joined · <strong>' + spots + '</strong> spots left</span></div>';
-        h += '<div class="actions-row">';
-        if (q.isMember) {
-          h += '<span class="joined-badge">✓ Joined</span><button class="btn-primary" data-pc="open" data-id="' + q.id + '">' + 'Open in Chat' + '</button>';
-          if (!q.isOwner) h += '<button class="btn-ghost" data-pc="leave" data-id="' + q.id + '">Leave</button>';
-        } else if (q.isPending) {
-          h += '<span class="joined-badge">Request pending</span>';
-        } else {
-          h += '<button class="btn-primary" data-pc="join" data-id="' + q.id + '"' + (spots <= 0 ? ' disabled' : '') + '>Request to join <span aria-hidden="true">→</span></button>';
-        }
-        if (q.isOwner && q.pendingRequests && q.pendingRequests.length) {
-          h += '<div class="card discover-pending-box" style="margin-top:.75rem;width:100%"><strong>Join requests (' + q.pendingRequests.length + ')</strong>';
-          q.pendingRequests.forEach(function(r){ h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.5rem"><span>' + esc(r.name) + ' <small style="color:var(--dim)">@' + esc(r.username) + '</small></span><span style="display:flex;gap:.35rem"><button class="btn-primary" data-pc="approve" data-id="' + q.id + '" data-username="' + esc(r.username) + '">Accept</button><button class="btn-ghost" data-pc="reject" data-id="' + q.id + '" data-username="' + esc(r.username) + '">Decline</button></span></div>'; });
-          h += '</div>';
-        }
-        if (q.isOwner) h += '<button class="btn-ghost" data-pc="delete" data-id="' + q.id + '">Delete post</button>';
-        h += '</div></div></article>';
-        return h;
+            function groupPostCardHtml(q) {
+        var labels={study:"Study Group",project:"Project",research:"Research",club:"Club",opportunity:"Opportunity",faculty:"Research Partner Call"};
+        var spots=Math.max(0,(q.spots||10)-q.memberCount),ownerUsername=q.ownerUsername||"",ownerName=q.owner||"Campus member";
+        var h='<article class="card discover-post-card" data-open-group="'+q.id+'" tabindex="0" role="button" aria-label="Open group '+esc(q.title)+'">';
+        h+='<div class="discover-card-top"><span class="post-type-label">'+esc(labels[q.type]||"Campus Group")+'</span><span class="discover-post-date">'+fmtDate(q.createdAt)+'</span></div>';
+        h+='<h3 class="post-title">'+esc(q.title)+'</h3>';
+        if(q.description)h+='<p class="post-desc">'+esc(q.description)+'</p>';
+        if(q.course)h+='<div class="discover-course"><span aria-hidden="true">▦</span>'+esc(q.course)+'</div>';
+        if(q.skillsNeeded&&q.skillsNeeded.length)h+='<div class="discover-card-skills"><p class="mini-label">Looking for</p><div class="chip-row">'+q.skillsNeeded.map(function(x){return chipHtml(x,"sage");}).join('')+'</div></div>';
+        if(q.tags&&q.tags.length)h+='<div class="chip-row discover-tags">'+q.tags.map(function(x){return chipHtml("#"+x,"plain");}).join('')+'</div>';
+        if(q.meeting||q.deadline){h+='<div class="discover-details">';if(q.meeting)h+='<p>◷ '+esc(q.meeting)+'</p>';if(q.deadline)h+='<p>⌛ Deadline: '+esc(fmtDate(q.deadline))+'</p>';h+='</div>';}
+        h+='<div class="discover-card-footer"><div class="meta-row"><span>Created by <button type="button" data-profile-preview="'+esc(ownerUsername)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;cursor:pointer">'+esc(ownerName)+'</button></span><span><strong>'+q.memberCount+'</strong> members · <strong>'+spots+'</strong> spots left</span></div>';
+        h+='<div class="actions-row">';
+        if(q.isMember||q.isOwner)h+='<span class="joined-badge">✓ Member</span><button type="button" class="btn-primary" data-action="open-group" data-id="'+q.id+'">Open group →</button>';
+        else if(q.isPending)h+='<span class="joined-badge">Request pending</span>';
+        else h+='<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'"'+(spots<=0?' disabled':'')+'>Request to join →</button>';
+        if(q.isOwner)h+='<button type="button" class="btn-ghost" data-pc="delete" data-id="'+q.id+'">Delete</button>';
+        h+='</div></div></article>';return h;
       }
+
 
             function publicCommunityHtml() {
         state.chatThread = "community";
