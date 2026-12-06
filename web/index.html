@@ -1696,7 +1696,7 @@ function homeHtml() {
           body += '<div><label class="label" for="f-old-password">Current password (required to save changes)</label><input class="input" id="f-old-password" data-field="oldPassword" type="password" autocomplete="current-password" /></div>';
           body += '<div><label class="label" for="f-new-password">New password</label><input class="input" id="f-new-password" data-field="newPassword" type="password" minlength="6" autocomplete="new-password" /></div>';
           body += '<div><label class="label" for="f-confirm-password">Confirm new password</label><input class="input" id="f-confirm-password" data-field="confirmPassword" type="password" minlength="6" autocomplete="new-password" /></div>' + err;
-          body += '<div style="display:flex;gap:.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Change password</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
+          body += '<div style="display:flex;gap:.5rem"><button type="button" class="btn-primary" data-action="submit-modal">Save account changes</button><button type="button" class="btn-ghost" data-action="close-modal">Cancel</button></div>';
         } else if (modal.kind === "note") {
           title = modal.noteTitle;
           body = '<div><label class="label" for="f-note">Add a short note (optional)</label><textarea class="input" id="f-note" data-field="note" rows="3" placeholder="' + esc(modal.notePlaceholder) + '"></textarea></div>';
@@ -2047,7 +2047,7 @@ function homeHtml() {
         var photo=e.target.closest("[data-profile-photo]");
         if(photo){state.profilePhotoSrc=photo.getAttribute("data-profile-photo");render();return;}
         var preview=e.target.closest("[data-profile-preview]");
-        if(preview){state.profilePreviewUser=preview.getAttribute("data-profile-preview");state.profilePreviewDetails=false;render();return;}
+        if(preview){state.profilePreviewUser=preview.getAttribute("data-profile-preview");state.profilePreviewDetails=false;state.profilePreviewFilter="all";render();return;}
         var profileMessage=e.target.closest("[data-profile-message]");
         if(profileMessage){state.chatOriginTab=state.tab==="chat"?null:state.tab;state.chatThread="dm:"+profileMessage.getAttribute("data-profile-message");state.chatSection="connections";state.tab="chat";state.chatMobileOpen=true;state.profilePreviewUser=null;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var section=e.target.closest("[data-chat-section]");
