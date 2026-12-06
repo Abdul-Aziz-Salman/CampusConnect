@@ -1294,16 +1294,16 @@ function homeHtml() {
           h+='<div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-action="profile-preview-details">View full profile</button></div>';
         } else {
           h+='<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem"><h3>Profile details</h3><p style="line-height:1.6">'+esc(p.bio||"No bio added yet.")+'</p>';
-          [['University',p.university],['Department',p.department],['Study year',p.year],['Looking for',(p.lookingFor||[]).join(" · ")]].forEach(function(row){if(row[1])h+='<p><strong>'+row[0]+':</strong> '+esc(row[1])+'</p>';});
+          [['University',p.university||'Not added yet'],['Department',p.department||'Not added yet'],['Study year',p.year||'Not added yet'],['Looking for',(p.lookingFor||[]).join(" · ")||'Not specified']].forEach(function(row){h+='<p><strong>'+row[0]+':</strong> '+esc(row[1])+'</p>';});
           var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◎','Instagram',p.instagram],['𝕏','X',p.x],['◉','WhatsApp',p.whatsapp]].filter(function(x){return !!x[2];});
           h+='<h3 style="margin-top:1.2rem">Contact & social profiles</h3><div class="profile-link-grid">';
           if(p.phone)h+='<a class="profile-link" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'"><span>☎</span>'+esc(p.phone)+'</a>';
           h+=links.map(function(x){return '<a class="profile-link" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><span>'+x[0]+'</span>'+x[1]+' ↗</a>';}).join('');
-          h+='</div><h3 style="margin-top:1.4rem">Posts by '+esc(u.name||u.username)+'</h3><div class="chip-row" style="margin:.6rem 0 1rem">';
+          h+='</div><h3 style="margin-top:1.4rem">Posts by '+esc(u.name||u.username)+'</h3><p class="t-sub">Public groups and opportunities created by this member</p><div class="chip-row" style="margin:.6rem 0 1rem">';
           [['all','All'],['study','Study'],['project','Project'],['research','Research'],['club','Club'],['opportunity','Opportunity'],['faculty','Faculty']].forEach(function(x){h+='<button type="button" class="pill-toggle" data-profile-post-filter="'+x[0]+'" aria-pressed="'+(filter===x[0])+'">'+x[1]+'</button>';});
           h+='</div>';
           if(posts.length)h+='<div class="grid-cards">'+posts.map(function(x){return '<article class="card" style="padding:1rem"><span class="mini-label">'+esc(x.type||"post")+'</span><h4>'+esc(x.title||"Untitled post")+'</h4><p>'+esc(x.description||"")+'</p><p class="t-sub">'+esc(x.course||"")+'</p></article>';}).join('')+'</div>';
-          else h+='<p class="t-sub">No posts match this filter.</p>';
+          else h+='<div class="card-empty" style="padding:1.2rem;text-align:center"><strong>'+(allPosts.length?'No posts match this filter.':'No posts yet.')+'</strong><p class="t-sub">'+(allPosts.length?'Try another category to see more of this member’s activity.':'When this member creates a group or opportunity, it will appear here.')+'</p></div>';
           h+='<div class="actions-row" style="margin-top:1.2rem"><button type="button" class="btn-ghost" data-action="profile-preview-details">Back to summary</button><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button></div></div>';
         }
         return h+'</section></div>';
