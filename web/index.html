@@ -1368,16 +1368,23 @@ function homeHtml() {
           var user = users.filter(function(u){return u.username===name;})[0];
           return user ? {username:user.username,name:user.name,messages:[],unread:0} : null;
         }).filter(Boolean);
-        var threads = [{key:"public",title:"Public Messages",sub:"Campus-wide conversation",kind:"public",unread:pc.messenger.publicUnread||0,section:"public"}];
-        direct.forEach(function(t){threads.push({key:"dm:"+t.username,title:t.name,sub:"Previous conversation",kind:"dm",thread:t,unread:t.unread||0,section:"previous"});});
-        connectedOnly.forEach(function(t){threads.push({key:"dm:"+t.username,title:t.name,sub:"Connected student",kind:"dm",thread:t,unread:0,section:"connected"});});
+        var groups=(pc.projects||[]).filter(function(p){return !!p.isMember;}).map(function(p){var g=(pc.messenger.groupUnread||[]).filter(function(x){return x.id===p.id;})[0];return {key:"group:"+p.id,title:p.title,sub:"Joined group · "+p.memberCount+" members",kind:"group",project:p,unread:g?g.count||0:0};});
+        var section=state.chatSection||"public";
+        var threads=[];
+        if(section==="public") threads=[{key:"public",title:"Public Chat",sub:"Campus-wide conversation",kind:"public",unread:pc.messenger.publicUnread||0}];
+        else if(section==="connections"){
+          direct.forEach(function(t){threads.push({key:"dm:"+t.username,title:t.name,sub:"Recent conversation",kind:"dm",thread:t,unread:t.unread||0});});
+          connectedOnly.forEach(function(t){threads.push({key:"dm:"+t.username,title:t.name,sub:"Your connection",kind:"dm",thread:t,unread:0});});
+          var pins=state.pinnedChatKeys||[];
+          threads.sort(function(a,b){return (pins.indexOf(b.key)>=0?1:0)-(pins.indexOf(a.key)>=0?1:0);});
+        } else threads=groups;
 
         // Keep project-group conversations reachable when opened from a project, without
         // adding them to the three-section personal inbox requested here.
         if (state.chatThread && state.chatThread.indexOf("group:")===0 && !threads.some(function(t){return t.key===state.chatThread;})) {
           var groupId = Number(state.chatThread.slice(6));
           var group = (pc.projects||[]).filter(function(p){return p.id===groupId && p.isMember;})[0];
-          if (group) threads.push({key:"group:"+group.id,title:group.title,sub:"Project group · "+group.memberCount+" members",kind:"group",project:group,unread:0,section:"group"});
+          if (group && section==="groups") threads.push({key:"group:"+group.id,title:group.title,sub:"Joined group",kind:"group",project:group,unread:0});
         }
         var requestedThread = state.chatThread;
         if (requestedThread && requestedThread.indexOf("dm:")===0 && !threads.some(function(t){return t.key===requestedThread;})) {
@@ -1387,18 +1394,19 @@ function homeHtml() {
         var activeKey=state.chatThread;
         if(activeKey && !threads.some(function(t){return t.key===activeKey;})) activeKey=null;
         var active=activeKey ? threads.filter(function(t){return t.key===activeKey;})[0] : null;
-        var h='<section class="tab-panel" aria-label="Messenger inbox"><div class="section-head"><div><h2>Chats</h2><p class="hero-sub" style="margin:.2rem 0 0">Public messages, previous conversations and your connections.</p></div><span class="count">'+threads.length+' conversations</span></div>';
+        var publicUnread=pc.messenger.publicUnread||0, connectionUnread=direct.reduce(function(n,t){return n+(t.unread||0);},0), groupUnread=groups.reduce(function(n,t){return n+t.unread;},0);
+        function badge(n){return n>9?"9+":n>0?String(n):"";}
+        var h='<section class="tab-panel" aria-label="Messenger inbox"><div class="section-head"><div><h2>Chats</h2><p class="hero-sub" style="margin:.2rem 0 0">Public conversations, your connections and joined groups.</p></div><span class="count">'+(direct.length+groups.length+1)+' conversations</span></div>';
+        h+='<div class="chip-row" style="margin:.8rem 0 1rem;gap:.5rem">'+
+          '<button type="button" class="'+(section==="public"?"btn-primary":"btn-ghost")+'" data-chat-section="public">Public '+(badge(publicUnread)?'<span class="nav-badge">'+badge(publicUnread)+'</span>':'')+'</button>'+
+          '<button type="button" class="'+(section==="connections"?"btn-primary":"btn-ghost")+'" data-chat-section="connections">Connections '+(badge(connectionUnread)?'<span class="nav-badge">'+badge(connectionUnread)+'</span>':'')+'</button>'+
+          '<button type="button" class="'+(section==="groups"?"btn-primary":"btn-ghost")+'" data-chat-section="groups">Groups '+(badge(groupUnread)?'<span class="nav-badge">'+badge(groupUnread)+'</span>':'')+'</button></div>';
         h+='<div class="chat-grid messenger-grid"><aside class="thread-list messenger-list'+(state.chatMobileOpen?' hide-mobile':'')+'"><ul>';
-        var lastSection="";
         threads.forEach(function(t){
-          if(t.section!==lastSection){
-            lastSection=t.section;
-            var label=t.section==="public"?"PINNED":t.section==="previous"?"PREVIOUSLY MESSAGED":t.section==="connected"?"YOUR CONNECTIONS":"PROJECT GROUP";
-            h+='<li style="list-style:none;padding:.8rem .75rem .35rem;font-size:.68rem;font-weight:800;letter-spacing:.1em;color:var(--dim)">'+label+'</li>';
-          }
           var last=t.kind==="public"?(pc.messenger.publicMessages||[]).slice(-1)[0]:(t.kind==="group"?(t.project.messages||[]).slice(-1)[0]:(t.thread.messages||[]).slice(-1)[0]);
           var avatarUser=t.kind==="dm"?t.thread.username:"";
-          h+='<li><button type="button" class="thread-btn'+(activeKey===t.key?' active':'')+'" data-chat-thread="'+esc(t.key)+'">'+(t.kind==="dm"?messengerAvatar(avatarUser,t.title,false,44):'<span class="inbox-avatar">'+esc(t.title.slice(0,1).toUpperCase())+'</span>')+'<span style="min-width:0;flex:1"><span class="t-title">'+esc(t.title)+'</span><span class="t-sub">'+esc(t.sub)+'</span><span class="inbox-preview">'+(last?esc((last.name||last.from||"")+": "+last.body):"No messages yet")+'</span></span>'+(t.unread>0?'<span class="nav-badge">'+t.unread+'</span>':'')+'</button></li>';
+          var pinned=(state.pinnedChatKeys||[]).indexOf(t.key)>=0;
+          h+='<li><div style="display:flex;align-items:center;gap:.25rem"><button type="button" class="thread-btn'+(activeKey===t.key?' active':'')+'" data-chat-thread="'+esc(t.key)+'" style="flex:1">'+(t.kind==="dm"?messengerAvatar(avatarUser,t.title,false,44):'<span class="inbox-avatar">'+esc(t.title.slice(0,1).toUpperCase())+'</span>')+'<span style="min-width:0;flex:1"><span class="t-title">'+esc(t.title)+'</span><span class="t-sub">'+esc(t.sub)+'</span><span class="inbox-preview">'+(last?esc((last.name||last.from||"")+": "+last.body):"No messages yet")+'</span></span>'+(t.unread>0?'<span class="nav-badge">'+(t.unread>9?"9+":t.unread)+'</span>':'')+'</button>'+(t.kind==="dm"?'<button type="button" class="btn-ghost" data-pin-chat="'+esc(t.key)+'" aria-label="Toggle favourite">'+(pinned?"★":"☆")+'</button>':'')+'</div></li>';
         });
         h+='</ul></aside>';
         if(!active){
@@ -1406,7 +1414,7 @@ function homeHtml() {
           return h;
         }
         h+='<div class="thread-panel messenger-panel'+(state.chatMobileOpen?'':' hide-mobile')+'">';
-        h+='<div class="thread-head"><button class="back-link" data-action="chat-back">← Inbox</button><div style="min-width:0"><p class="font-display" style="margin:0;font-size:1rem;font-weight:800">'+esc(active.title)+'</p><p style="margin:0;font-size:.75rem;color:var(--dim)">'+esc(active.sub)+'</p></div></div>';
+        h+='<div class="thread-head"><button class="back-link" data-action="chat-back">← Back</button><div style="min-width:0"><p class="font-display" style="margin:0;font-size:1rem;font-weight:800">'+esc(active.title)+'</p><p style="margin:0;font-size:.75rem;color:var(--dim)">'+esc(active.sub)+'</p></div></div>';
         var msgs=active.kind==="public"?(pc.messenger.publicMessages||[]):active.kind==="group"?(active.project.messages||[]):(active.thread.messages||[]);
         h+='<div class="community-messages msg-scroll cc-chat-stream" id="chat-scroll" aria-live="polite">';
         if(!msgs.length) h+='<div class="card-empty">No messages yet. Start the conversation.</div>';
@@ -2002,12 +2010,16 @@ function homeHtml() {
         if(preview){state.profilePreviewUser=preview.getAttribute("data-profile-preview");state.profilePreviewDetails=false;render();return;}
         var profileMessage=e.target.closest("[data-profile-message]");
         if(profileMessage){state.chatOriginTab=state.tab==="chat"?null:state.tab;state.chatThread="dm:"+profileMessage.getAttribute("data-profile-message");state.chatSection="connections";state.tab="chat";state.chatMobileOpen=true;state.profilePreviewUser=null;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
+        var section=e.target.closest("[data-chat-section]");
+        if(section){state.chatSection=section.getAttribute("data-chat-section");state.chatMobileOpen=false;state.chatThread=state.chatSection==="public"?"public":null;render();return;}
+        var pin=e.target.closest("[data-pin-chat]");
+        if(pin){var key=pin.getAttribute("data-pin-chat"),pins=state.pinnedChatKeys||[],idx=pins.indexOf(key);if(idx>=0)pins.splice(idx,1);else pins.push(key);state.pinnedChatKeys=pins;try{localStorage.setItem("cc-pinned-"+(pc.me&&pc.me.username||"guest"),JSON.stringify(pins));}catch(err){}render();return;}
         var homeMessage=e.target.closest("[data-open-dm]");
-        if(homeMessage){state.chatThread="dm:"+homeMessage.getAttribute("data-open-dm");state.tab="chat";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
+        if(homeMessage){state.chatOriginTab=state.tab==="chat"?null:state.tab;state.chatThread="dm:"+homeMessage.getAttribute("data-open-dm");state.chatSection="connections";state.tab="chat";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var accountMessage=e.target.closest("[data-account-message]");
-        if(accountMessage){state.chatThread="dm:"+accountMessage.getAttribute("data-account-message");state.tab="chat";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
+        if(accountMessage){state.chatOriginTab=state.tab==="chat"?null:state.tab;state.chatThread="dm:"+accountMessage.getAttribute("data-account-message");state.chatSection="connections";state.tab="chat";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var thread=e.target.closest("[data-chat-thread]");
-        if(thread){state.chatThread=thread.getAttribute("data-chat-thread");state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
+        if(thread){if(state.tab!=="chat"){state.chatOriginTab=state.tab;state.tab="chat";}state.chatThread=thread.getAttribute("data-chat-thread");state.chatSection=state.chatThread==="public"?"public":state.chatThread.indexOf("group:")===0?"groups":"connections";state.chatMobileOpen=true;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
       });
       document.addEventListener("change",function(e){
         var filter=e.target&&e.target.getAttribute("data-discover-filter");
