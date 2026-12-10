@@ -248,13 +248,13 @@ public final class ProjectApi {
         p.researchAreas = p.role.equals("teacher") ? Json.getStrings(data,"researchAreas",20,50) : new ArrayList<>();
         p.expertise = p.role.equals("teacher") ? Json.getStrings(data,"expertise",20,50) : new ArrayList<>();
         p.bio = clean(Json.getString(data,"bio"),500);
-        p.github = safeUrl(Json.getString(data,"github"));
-        p.linkedin = safeUrl(Json.getString(data,"linkedin"));
-        p.portfolio = safeUrl(Json.getString(data,"portfolio"));
-        p.facebook = safeUrl(Json.getString(data,"facebook"));
-        p.whatsapp = safeUrl(Json.getString(data,"whatsapp"));
-        p.instagram = safeUrl(Json.getString(data,"instagram"));
-        p.x = safeUrl(Json.getString(data,"x"));
+        p.github = safeUrl(Json.getString(data,"github"),"github");
+        p.linkedin = safeUrl(Json.getString(data,"linkedin"),"linkedin");
+        p.portfolio = safeUrl(Json.getString(data,"portfolio"),"portfolio");
+        p.facebook = safeUrl(Json.getString(data,"facebook"),"facebook");
+        p.whatsapp = safeUrl(Json.getString(data,"whatsapp"),"whatsapp");
+        p.instagram = safeUrl(Json.getString(data,"instagram"),"instagram");
+        p.x = safeUrl(Json.getString(data,"x"),"x");
         p.phone = clean(Json.getString(data,"phone"),30).replaceAll("[^0-9+() -]", "");
         p.skills = p.role.equals("teacher") ? p.expertise : Json.getStrings(data,"skills",20,50);
         p.interests = p.role.equals("teacher") ? p.researchAreas : Json.getStrings(data,"interests",20,50);
@@ -273,10 +273,37 @@ public final class ProjectApi {
         String v=value==null?"":value.trim();
         return v.length()>max?v.substring(0,max):v;
     }
-    private static String safeUrl(String value) {
+    private static String safeUrl(String value, String service) {
         String v=clean(value,200);
         if (v.isEmpty()) return "";
-        return (v.startsWith("https://") || v.startsWith("http://")) ? v : "";
+        // Accept common pasted handles and domains, but never permit javascript:, data: or other schemes.
+        if (v.startsWith("@")) v=v.substring(1);
+        if (!v.matches("(?i)^https?://.*")) {
+            if (v.matches("(?i)^www\\..+") || v.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}(/.*)?$")) {
+                v="https://"+v;
+            } else if (service.equals("whatsapp") && v.replaceAll("[^0-9]","").length() >= 8) {
+                v="https://wa.me/"+v.replaceAll("[^0-9]","");
+            } else if (v.matches("[A-Za-z0-9._-]{1,80}")) {
+                String host;
+                switch(service) {
+                    case "github": host="https://github.com/"; break;
+                    case "linkedin": host="https://www.linkedin.com/in/"; break;
+                    case "facebook": host="https://www.facebook.com/"; break;
+                    case "instagram": host="https://www.instagram.com/"; break;
+                    case "x": host="https://x.com/"; break;
+                    default: return "";
+                }
+                v=host+v;
+            } else return "";
+        }
+        try {
+            java.net.URI uri=new java.net.URI(v);
+            String scheme=uri.getScheme();
+            if (uri.getHost()==null || scheme==null || !(scheme.equalsIgnoreCase("https") || scheme.equalsIgnoreCase("http"))) return "";
+            return uri.toASCIIString();
+        } catch (java.net.URISyntaxException ex) {
+            return "";
+        }
     }
 
     private synchronized Result routeMessenger(String method, String path, Map<String, Object> data, String me)
