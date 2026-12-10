@@ -105,7 +105,7 @@ public final class ProjectApi {
     }
 
     public static boolean handles(String path) {
-        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/") || path.startsWith("/api/files/") || path.startsWith("/api/admin/");
+        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/calls") || path.startsWith("/api/calls/") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/") || path.startsWith("/api/files/") || path.startsWith("/api/admin/");
     }
 
     /** True only when the supplied session token belongs to a logged-in account. */
