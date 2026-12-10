@@ -2535,9 +2535,9 @@ function homeHtml() {
           case "message-teacher": state.chatThread = "teacher-" + id; state.chatMobileOpen = true; state.tab = "chat"; render(); window.scrollTo(0, 0); break;
           case "ask-confirm": setConfirm(el.getAttribute("data-kind"), id, true); break;
           case "cancel-confirm": setConfirm(el.getAttribute("data-kind"), id, false); break;
-          case "delete-post": act("DELETE", "/api/posts/" + id); break;
-          case "delete-student": act("DELETE", "/api/students/" + id); break;
-          case "delete-teacher": act("DELETE", "/api/teachers/" + id); break;
+          case "delete-post": if(window.confirm("Permanently delete this post?")) act("DELETE", "/api/posts/" + id); break;
+          case "delete-student": if(window.confirm("Delete this student record?")) act("DELETE", "/api/students/" + id); break;
+          case "delete-teacher": if(window.confirm("Delete this teacher record?")) act("DELETE", "/api/teachers/" + id); break;
           case "open-thread": state.chatThread = el.getAttribute("data-thread"); state.chatMobileOpen = true; render(); break;
           case "chat-back":
             if (state.chatOriginTab) { state.tab = state.chatOriginTab; state.chatOriginTab = null; }
@@ -2715,7 +2715,7 @@ function homeHtml() {
         if(presenceView){state.peoplePresenceView=presenceView.getAttribute("data-presence-view");render();return;}
         var openGroup=e.target.closest("[data-open-group]");
         if(openGroup&&!e.target.closest("button,a,input,label")){
-          state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(openGroup.getAttribute("data-open-group"));state.groupManageOpen=false;state.groupMembersExpanded=false;state.groupManageTab="members";render();window.scrollTo(0,0);return;
+          state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(openGroup.getAttribute("data-open-group"));state.groupManageOpen=false;state.groupMembersExpanded=false;state.groupManageTab="members";state.tab="discover";render();window.scrollTo(0,0);return;
         }
         var el = e.target.closest("[data-pc]");
         if (!el) return;
@@ -2735,8 +2735,8 @@ function homeHtml() {
             if(window.confirm("Remove @"+target+" from this group?")) pcAct("POST","/api/projects/kick",{id:id,username:target});
             break;
           }
-          case "leave": pc.open = null; pcAct("POST", "/api/projects/leave", { id: id }); break;
-          case "delete": pc.open = null; pcAct("POST", "/api/projects/delete", { id: id }); break;
+          case "leave": if(window.confirm("Leave this group? You will lose access to its private chat.")){pc.open = null; pcAct("POST", "/api/projects/leave", { id: id });} break;
+          case "delete": if(window.confirm("Delete this group and its chat permanently?")){pc.open = null; pcAct("POST", "/api/projects/delete", { id: id });} break;
           case "open": state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(id);state.tab="discover";render();break;
           case "back": state.chatMobileOpen = false; render(); break;
           case "chat-back": if(state.chatOriginTab){state.tab=state.chatOriginTab;state.chatOriginTab=null;} state.chatMobileOpen=false;render();break;
