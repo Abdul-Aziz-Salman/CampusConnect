@@ -1739,6 +1739,59 @@ function homeHtml() {
         return h+'</section></div>';
       }
 
+      function notificationStorageKey() {
+        return "cc-notifications-seen-" + (pc.me && pc.me.username || "guest");
+      }
+      function notificationSeenMap() {
+        try { return JSON.parse(localStorage.getItem(notificationStorageKey()) || "{}") || {}; }
+        catch (err) { return {}; }
+      }
+      function notificationIsRead(key) { return !!notificationSeenMap()[key]; }
+      function markNotificationRead(key) {
+        if (!key) return;
+        var seen=notificationSeenMap(); seen[key]=true;
+        try { localStorage.setItem(notificationStorageKey(),JSON.stringify(seen)); } catch (err) {}
+      }
+      function notificationItems() {
+        if (!pc.me) return [];
+        var items=[];
+        (pc.receivedRequests||[]).forEach(function(username){
+          items.push({key:"connection:"+username,kind:"connection",username:username,title:"New connection request",detail:"@"+username+" wants to connect with you.",label:"Review request"});
+        });
+        (pc.projects||[]).filter(function(p){return !!p.isOwner;}).forEach(function(p){
+          (p.pendingRequests||[]).forEach(function(r){
+            items.push({key:"group-request:"+p.id+":"+r.username,kind:"group-request",id:p.id,username:r.username,title:"Group join request",detail:"@"+r.username+" wants to join "+p.title+".",label:"Review request"});
+          });
+        });
+        (pc.messenger.directThreads||[]).forEach(function(t){
+          if(t.unread>0)items.push({key:"dm:"+t.username,kind:"dm",username:t.username,title:"Unread message",detail:"You have "+t.unread+" unread message(s) from @"+t.username+".",label:"Open chat"});
+        });
+        if((pc.messenger.publicUnread||0)>0)items.push({key:"public-chat",kind:"public",title:"Community chat",detail:"You have "+pc.messenger.publicUnread+" unread community message(s).",label:"Open chat"});
+        (pc.messenger.groupUnread||[]).forEach(function(g){
+          if(g.count>0)items.push({key:"group-chat:"+g.id,kind:"group-chat",id:g.id,title:"Unread group messages",detail:g.count+" unread message(s) in a group you joined.",label:"Open group chat"});
+        });
+        return items;
+      }
+      function notificationUnreadCount() {
+        return notificationItems().filter(function(n){return !notificationIsRead(n.key);}).length;
+      }
+      function maybeOpenNotifications() {
+        if(!pc.me || state.notificationsAutoShownUser===pc.me.username)return;
+        if(notificationUnreadCount()>0){state.notificationsOpen=true;state.notificationsAutoShownUser=pc.me.username;}
+      }
+      function notificationsHtml() {
+        if(!state.notificationsOpen)return "";
+        var items=notificationItems(), unread=items.filter(function(n){return !notificationIsRead(n.key);});
+        var h='<div data-notifications-backdrop style="position:fixed;inset:0;z-index:180;background:rgba(2,6,23,.45);display:flex;justify-content:flex-end;padding:1rem"><section class="card" role="dialog" aria-modal="true" aria-label="Notifications" style="width:min(100%,420px);max-height:88vh;overflow:auto;align-self:flex-start;padding:1rem"><div class="section-head"><div><h2 style="margin:0">Notifications</h2><p class="t-sub">'+unread.length+' unread</p></div><button type="button" class="btn-ghost" data-action="notifications-close" aria-label="Close notifications">✕</button></div>';
+        if(unread.length)h+='<button type="button" class="btn-ghost" data-action="notifications-mark-all" style="margin:.5rem 0">Mark all as read</button>';
+        if(!items.length)h+='<div class="card-empty" style="margin-top:1rem">You are all caught up.</div>';
+        items.forEach(function(n){
+          var read=notificationIsRead(n.key);
+          h+='<article style="padding:.8rem 0;border-top:1px solid var(--border);display:flex;gap:.65rem;align-items:flex-start"><span style="width:9px;height:9px;border-radius:50%;background:'+(read?'var(--dim)':'var(--accent)')+';margin-top:.45rem;flex:0 0 auto"></span><div style="min-width:0;flex:1"><strong>'+esc(n.title)+'</strong><p class="t-sub" style="margin:.2rem 0 .5rem">'+esc(n.detail)+'</p><button type="button" class="btn-ghost" data-action="notification-open" data-key="'+esc(n.key)+'" data-kind="'+esc(n.kind)+'" data-id="'+(n.id||'')+'" data-username="'+esc(n.username||'')+'">'+(read?'View':' '+n.label)+'</button></div></article>';
+        });
+        return h+'</section></div>';
+      }
+
       function peopleHtml() {
         var accounts = (pc.messenger && pc.messenger.users) || [];
         var q = (state.peopleSearch || "").toLowerCase();
