@@ -504,7 +504,7 @@ public final class ProjectApi {
         Profile senderProfile = profiles.get(e.from);
         String senderAvatar = senderProfile == null ? "" : senderProfile.avatar;
         return "{\"from\":" + Json.quote(e.from) + ",\"name\":" + Json.quote(publicName(e.from))
-                + ",\"avatar\":" + Json.quote(senderAvatar) + ",\"body\":" + Json.quote(e.body) + ",\"time\":" + e.time
+                + ",\"avatar\":" + Json.quote(senderAvatar) + ",\"body\":" + Json.quote(e.body) + ",\"attachment\":" + attachmentJson(e.body) + ",\"time\":" + e.time
                 + ",\"mine\":" + e.from.equals(me) + "}";
     }
 
@@ -700,6 +700,13 @@ public final class ProjectApi {
         sb.append("},\"reports\":{");
         boolean reportFirst=true;
         for(Map.Entry<String,String> entry:reports.entrySet()) { if(!reportFirst) sb.append(','); reportFirst=false; sb.append(Json.quote(entry.getKey())).append(':').append(Json.quote(entry.getValue())); }
+        sb.append("},\"attachments\":{");
+        boolean attachmentFirst=true;
+        for(FileAttachment f:attachments.values()) {
+            if(!attachmentFirst) sb.append(',');
+            attachmentFirst=false;
+            sb.append(Json.quote(f.id)).append(':').append(f.toJson());
+        }
         sb.append("},\"projects\":[");
         for (int i = 0; i < projects.size(); i++) {
             if (i > 0) sb.append(',');
@@ -824,6 +831,12 @@ public final class ProjectApi {
                     readTimes.put((String)entry.getKey(),((Double)entry.getValue()).longValue());
             Object reportData=root.get("reports");
             if(reportData instanceof Map) for(Map.Entry<?,?> entry:((Map<?,?>)reportData).entrySet()) if(entry.getKey() instanceof String && entry.getValue() instanceof String) reports.put((String)entry.getKey(),(String)entry.getValue());
+            Object attachmentData=root.get("attachments");
+            if(attachmentData instanceof Map) for(Map.Entry<?,?> entry:((Map<?,?>)attachmentData).entrySet()) if(entry.getKey() instanceof String && entry.getValue() instanceof Map) {
+                Map<String,Object> m=(Map<String,Object>)entry.getValue(); FileAttachment f=new FileAttachment();
+                f.id=Json.getString(m,"id"); f.owner=Json.getString(m,"owner"); f.targetType=Json.getString(m,"targetType"); f.target=Json.getString(m,"target"); f.path=Json.getString(m,"path"); f.name=Json.getString(m,"name"); f.mime=Json.getString(m,"mime"); f.size=Json.getLong(m,"size",0); f.attached=Boolean.TRUE.equals(m.get("attached"));
+                if(!f.id.isEmpty() && !f.path.isEmpty() && f.size>0) attachments.put(f.id,f);
+            }
             Object profileData=root.get("profiles");
             if(profileData instanceof Map) {
                 for(Map.Entry<?,?> entry: ((Map<?,?>)profileData).entrySet()) {
