@@ -1596,7 +1596,7 @@ function homeHtml() {
             function groupPostCardHtml(q) {
         var labels={study:"Study Group",project:"Project",research:"Research",club:"Club",opportunity:"Opportunity",faculty:"Research Partner Call"};
         var spots=Math.max(0,(q.spots||10)-q.memberCount),ownerUsername=q.ownerUsername||"",ownerName=q.owner||"Campus member";
-        var h='<article class="card discover-post-card" data-open-group="'+q.id+'" tabindex="0" role="button" aria-label="Open group '+esc(q.title)+'">';
+        var h='<article class="card discover-post-card">';
         h+='<div class="discover-card-top"><span class="post-type-label">'+esc(labels[q.type]||"Campus Group")+'</span><span class="discover-post-date">'+fmtDate(q.createdAt)+'</span></div>';
         h+='<h3 class="post-title">'+esc(q.title)+'</h3>';
         if(q.description)h+='<p class="post-desc">'+esc(q.description)+'</p>';
@@ -1606,9 +1606,10 @@ function homeHtml() {
         if(q.meeting||q.deadline){h+='<div class="discover-details">';if(q.meeting)h+='<p>◷ '+esc(q.meeting)+'</p>';if(q.deadline)h+='<p>⌛ Deadline: '+esc(fmtDate(q.deadline))+'</p>';h+='</div>';}
         h+='<div class="discover-card-footer"><div class="meta-row"><span>Created by <button type="button" data-profile-preview="'+esc(ownerUsername)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;cursor:pointer">'+esc(ownerName)+'</button></span><span><strong>'+q.memberCount+'</strong> members · <strong>'+spots+'</strong> spots left</span></div>';
         h+='<div class="actions-row">';
-        if(q.isMember||q.isOwner)h+='<span class="joined-badge">✓ Member</span><button type="button" class="btn-primary" data-action="open-group" data-id="'+q.id+'">Open group →</button>';
+        h+='<button type="button" class="btn-primary" data-action="open-group" data-id="'+q.id+'">Open group →</button>';
+        if(q.isMember||q.isOwner)h+='<span class="joined-badge">✓ Member</span>';
         else if(q.isPending)h+='<span class="joined-badge">Request pending</span>';
-        else h+='<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'"'+(spots<=0?' disabled':'')+'>Request to join →</button>';
+        else h+='<button type="button" class="btn-ghost" data-pc="join" data-id="'+q.id+'"'+(spots<=0?' disabled':'')+'>Request to join</button>';
         if(q.isOwner)h+='<button type="button" class="btn-ghost" data-pc="delete" data-id="'+q.id+'">Delete</button>';
         h+='</div></div></article>';return h;
       }
