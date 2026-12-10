@@ -1888,7 +1888,10 @@ function homeHtml() {
         if(!msgs.length) h+='<div class="card-empty">No messages yet. Start the conversation.</div>';
         msgs.forEach(function(m){
           var mine=!!m.mine, sender=m.name||m.from||"Student", username=m.from||m.username||"";
-          h+='<div class="cc-chat-message'+(mine?' mine':'')+'">'+messengerAvatar(username,sender,mine,36)+'<div class="cc-chat-bubble"><div class="cc-chat-sender">'+(mine?"You":'<button type="button" data-profile-preview="'+esc(username)+'" style="border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer">'+esc(sender)+'</button>')+'</div><p>'+esc(m.body)+'</p><time>'+((m.time)?pcTime(m.time):"")+'</time></div></div>';
+          var attachmentId=m.attachment&&m.attachment.id?m.attachment.id:(/^\\[\\[cc-file:([0-9a-fA-F-]{36})\\]\\]$/.test(m.body||"")?(m.body||"").slice(10,-2):"");
+          var attachmentName=m.attachment&&m.attachment.name?m.attachment.name:"Shared attachment";
+          var messageBody=attachmentId?'<div class="cc-attachment-card"><span>📎 '+esc(attachmentName)+'</span><button type="button" class="btn-ghost" data-file-download="'+esc(attachmentId)+'">Download</button></div>':'<p>'+esc(m.body)+'</p>';
+          h+='<div class="cc-chat-message'+(mine?' mine':'')+'">'+messengerAvatar(username,sender,mine,36)+'<div class="cc-chat-bubble"><div class="cc-chat-sender">'+(mine?"You":'<button type="button" data-profile-preview="'+esc(username)+'" style="border:0;background:none;padding:0;color:inherit;font:inherit;font-weight:800;cursor:pointer">'+esc(sender)+'</button>')+'</div>'+messageBody+'<time>'+((m.time)?pcTime(m.time):"")+'</time></div></div>';
         });
         h+='</div><div class="composer"><div class="composer-row"><input type="file" id="messenger-file" hidden><button type="button" class="btn-ghost" data-attach-chat="'+esc(active.key)+'" aria-label="Attach a file" title="Attach a file">＋</button><input class="input" id="messenger-input" maxlength="1000" placeholder="Write a message…" autocomplete="off"><button class="btn-primary" data-messenger-send="'+esc(active.key)+'">Send</button></div><p class="t-sub" style="margin:.35rem 0 0">Images and documents · up to 10 MB</p></div>';
         h+='</div></div></section>';
@@ -2363,6 +2366,30 @@ function homeHtml() {
         }).catch(function (err) { state.actionError = err.message; render(); });
       }
 
+      document.addEventListener("change", function(e) {
+        var picker=e.target;
+        if(!picker || picker.id!=="messenger-file" || !picker.files || !picker.files.length) return;
+        var file=picker.files[0], key=picker.dataset.chatKey||"";
+        if(!key || key==="public") { alert("File sharing is available in direct and group chats."); return; }
+        var targetType=key.indexOf("group:")===0?"group":"dm";
+        var target=targetType==="group"?key.slice(6):key.slice(3);
+        var mime=file.type || "application/octet-stream";
+        if(file.size>10*1024*1024){alert("Files must be 10 MB or smaller.");return;}
+        var input=document.getElementById("messenger-input");
+        apiCall("POST","/api/files/upload-url",{targetType:targetType,target:target,name:file.name,mime:mime,size:file.size})
+          .then(function(data){
+            return fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":mime},body:file}).then(function(res){
+              if(!res.ok) throw new Error("Upload failed. Please try again.");
+              return data.id;
+            });
+          }).then(function(id){
+            var path=targetType==="group"?"/api/projects/send":"/api/messenger/direct/send";
+            var payload={body:"[[cc-file:"+id+"]]"}; if(targetType==="group")payload.id=Number(target);else payload.to=target;
+            return pcAct("POST",path,payload);
+          }).then(function(){if(input)input.value="";})
+          .catch(function(err){alert(err.message||"Could not share this file.");});
+      });
+
       var QUICK = ["Hi! Are you free today?", "Let's meet at the library at 4pm.", "Can you share the class notes?", "Great, see you there!"];
 
       // Unified Messenger actions: select conversations and send real account messages.
@@ -2377,6 +2404,8 @@ function homeHtml() {
           if (scroll) scroll.scrollTop = scroll.scrollHeight;
           return;
         }
+        var attachButton = e.target.closest("[data-attach-chat]");
+        if (attachButton) { var picker=document.getElementById("messenger-file"); if(picker){picker.dataset.chatKey=attachButton.getAttribute("data-attach-chat");picker.value="";picker.click();} return; }
         var sendButton = e.target.closest("[data-messenger-send]");
         if (!sendButton) return;
         var key = sendButton.getAttribute("data-messenger-send");
