@@ -2510,12 +2510,27 @@ function homeHtml() {
         var id = el.getAttribute("data-id");
         switch (action) {
           case "admin-refresh": loadAdminPanel(); break;
+          case "people-manage-toggle": state.peopleManageUser=state.peopleManageUser===el.getAttribute("data-username")?null:el.getAttribute("data-username"); render(); break;
+          case "notifications-toggle": state.notificationsOpen=!state.notificationsOpen; if(state.notificationsOpen&&pc.me)state.notificationsAutoShownUser=pc.me.username; render(); break;
+          case "notifications-close": state.notificationsOpen=false; render(); break;
+          case "notifications-mark-all": notificationItems().forEach(function(n){markNotificationRead(n.key);}); render(); break;
+          case "notification-open": {
+            var notificationKey=el.getAttribute("data-key"),notificationKind=el.getAttribute("data-kind"),notificationId=Number(el.getAttribute("data-id")),notificationUser=el.getAttribute("data-username");
+            markNotificationRead(notificationKey);state.notificationsOpen=false;
+            if(notificationKind==="connection"){state.peopleView="available";state.tab="people";loadAdminPanel();}
+            else if(notificationKind==="group-request"){state.groupOriginTab="activity";state.openGroupId=notificationId;state.groupManageOpen=true;state.groupManageTab="requests";state.tab="discover";}
+            else if(notificationKind==="dm"){state.chatThread="dm:"+notificationUser;state.chatSection="connections";state.chatMobileOpen=true;state.tab="chat";}
+            else if(notificationKind==="public"){state.chatThread="public";state.chatSection="public";state.chatMobileOpen=true;state.tab="chat";}
+            else if(notificationKind==="group-chat"){state.chatThread="group:"+notificationId;state.chatSection="groups";state.chatMobileOpen=true;state.tab="chat";}
+            render();break;
+          }
           case "admin-set-role": {
             var roleSelect=document.querySelector('[data-admin-role="'+el.getAttribute("data-username")+'"]');
             if(!roleSelect)break;
             if(!window.confirm("Change this account's staff role?"))break;
             apiCall("POST","/api/admin/role",{username:el.getAttribute("data-username"),privilege:roleSelect.value})
-              .then(function(data){state.adminData=data;render();}).catch(function(err){state.actionError=err.message;render();});
+              .then(function(data){state.adminData=data;state.peopleManageUser=el.getAttribute("data-username");render();pcMessengerLoad();})
+              .catch(function(err){state.actionError=err.message;render();});
             break;
           }
           case "admin-suspend":
@@ -2523,13 +2538,15 @@ function homeHtml() {
             var suspending=action==="admin-suspend";
             if(!window.confirm(suspending?"Suspend this account? They will be logged out and blocked from signing in.":"Restore this account's access?"))break;
             apiCall("POST",suspending?"/api/admin/suspend":"/api/admin/restore",{username:el.getAttribute("data-username")})
-              .then(function(data){state.adminData=data;render();}).catch(function(err){state.actionError=err.message;render();});
+              .then(function(data){state.adminData=data;render();pcMessengerLoad();})
+              .catch(function(err){state.actionError=err.message;render();});
             break;
           }
           case "admin-delete-user":
             if(!window.confirm("Permanently delete this account and its associated profile, posts, messages and group memberships? This cannot be undone."))break;
             apiCall("POST","/api/admin/delete-user",{username:el.getAttribute("data-username")})
-              .then(function(data){state.adminData=data;render();}).catch(function(err){state.actionError=err.message;render();});
+              .then(function(data){state.adminData=data;state.peopleManageUser=null;render();pcProjectsRefresh();pcMessengerLoad();})
+              .catch(function(err){state.actionError=err.message;render();});
             break;
           case "admin-delete-post":
             if(!window.confirm("Remove this post/group and its group chat? This cannot be undone."))break;
@@ -2540,8 +2557,8 @@ function homeHtml() {
           case "open-group": state.groupOriginTab=state.tab; state.groupOriginScroll=window.scrollY||0; state.openGroupId=Number(id); state.groupManageOpen=false; state.groupMembersExpanded=false; state.groupManageTab="members"; state.tab="discover"; render(); window.scrollTo(0,0); break;
           case "group-members-toggle": state.groupMembersExpanded=!state.groupMembersExpanded; render(); break;
           case "group-manage-toggle": state.groupManageOpen=!state.groupManageOpen; render(); break;
-          case "group-manage-tab": state.groupManageTab=el.getAttribute("data-tab")==="requests"?"requests":"members"; render(); break;
-          case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if(nextTab==="profile")state.profileViewUser=null; if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); if(nextTab==="admin")loadAdminPanel(); break; }
+          case "group-manage-tab": { var nextGroupTab=el.getAttribute("data-tab")==="requests"?"requests":"members"; if(state.groupManageOpen&&state.groupManageTab===nextGroupTab)state.groupManageOpen=false;else{state.groupManageOpen=true;state.groupManageTab=nextGroupTab;} render(); break; }
+          case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if(nextTab==="profile")state.profileViewUser=null; if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); if(nextTab==="admin"||nextTab==="people")loadAdminPanel(); break; }
           case "toggle-sidebar": { var shell = document.querySelector(".cc-shell"); if (shell && window.matchMedia("(max-width:900px)").matches) shell.classList.toggle("cc-mobile-nav-open"); break; }
           case "toggle-sidebar-desktop": { var desktopShell=document.querySelector(".cc-shell"); if(desktopShell){desktopShell.classList.toggle("cc-sidebar-collapsed");var collapsed=desktopShell.classList.contains("cc-sidebar-collapsed"),toggle=desktopShell.querySelector(".cc-sidebar-collapse");if(toggle){toggle.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");toggle.title=collapsed?"Expand sidebar":"Collapse sidebar";}} break; }
           case "close-mobile-sidebar": { var mobileShell = document.querySelector(".cc-shell"); if (mobileShell) mobileShell.classList.remove("cc-mobile-nav-open"); break; }
