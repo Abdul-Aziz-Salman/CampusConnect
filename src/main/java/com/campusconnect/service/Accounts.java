@@ -290,6 +290,8 @@ public class Accounts {
             throw new CampusException(403, "This account cannot be modified with your current permissions.");
         if (!"user".equals(privilege) && !"admin".equals(privilege) && !"moderator".equals(privilege) && !"superadmin".equals(privilege))
             throw new CampusException("Choose User, Moderator, Admin or Super Admin.");
+        if ("superadmin".equals(privilege) && !rootActor)
+            throw new CampusException(403, "Only the account owner can appoint a Super Admin.");
         users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, privilege, old.suspended));
         onChange.run();
     }
