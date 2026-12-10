@@ -1637,7 +1637,7 @@ function homeHtml() {
         h+='<div class="card" style="margin-top:1rem;padding:clamp(1rem,3vw,1.7rem);border-radius:20px;background:linear-gradient(135deg,rgba(99,102,241,.13),rgba(20,184,166,.08))"><p class="hero-kicker">CAMPUS GROUP · '+esc((q.type||"group").toUpperCase())+'</p><h1 style="margin:.35rem 0 .5rem;font-size:clamp(1.6rem,4vw,2.2rem)">'+esc(q.title)+'</h1><p class="hero-sub">'+esc(q.description||"A shared space to connect, collaborate and make progress together.")+'</p><div style="display:flex;align-items:center;gap:.8rem;margin-top:1.2rem">'+ownerAvatar+'<div><span class="mini-label">GROUP CREATOR</span><div><button type="button" data-profile-preview="'+esc(q.ownerUsername||"")+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:850;font-size:1rem">'+esc(q.owner||"Campus member")+'</button></div><span class="t-sub">Created '+fmtDate(q.createdAt)+'</span></div><span class="count" style="margin-left:auto">'+q.memberCount+' members</span></div></div>';
         if(memberMode){
           h+='<section class="card" style="margin-top:1rem;padding:1rem"><div class="actions-row" style="gap:.6rem;flex-wrap:wrap"><button type="button" class="'+(state.groupManageOpen&&state.groupManageTab==="members"?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="members">Members ('+members.length+')</button>';
-          if(ownerMode)h+='<button type="button" class="'+(state.groupManageOpen&&state.groupManageTab==="requests"?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="requests">Requests'+(reqs.length?' <span class="nav-badge">'+reqs.length+'</span>':'')+' ('+reqs.length+')</button>';
+          if(ownerMode)h+='<button type="button" class="'+(state.groupManageOpen&&state.groupManageTab==="requests"?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="requests">Requests'+(reqs.length?' <span class="nav-badge">'+reqs.length+'</span>':'')+'</button>';
           h+='</div>';
           if(state.groupManageOpen){
             if(state.groupManageTab==="requests"&&ownerMode){
@@ -1749,11 +1749,11 @@ function homeHtml() {
           });
         });
         (pc.messenger.directThreads||[]).forEach(function(t){
-          if(t.unread>0)items.push({key:"dm:"+t.username,kind:"dm",username:t.username,title:"Unread message",detail:"You have "+t.unread+" unread message(s) from @"+t.username+".",label:"Open chat"});
+          if(t.unread>0)items.push({key:"dm:"+t.username+":"+t.unread,kind:"dm",username:t.username,title:"Unread message",detail:"You have "+t.unread+" unread message(s) from @"+t.username+".",label:"Open chat"});
         });
-        if((pc.messenger.publicUnread||0)>0)items.push({key:"public-chat",kind:"public",title:"Community chat",detail:"You have "+pc.messenger.publicUnread+" unread community message(s).",label:"Open chat"});
+        if((pc.messenger.publicUnread||0)>0)items.push({key:"public-chat:"+pc.messenger.publicUnread,kind:"public",title:"Community chat",detail:"You have "+pc.messenger.publicUnread+" unread community message(s).",label:"Open chat"});
         (pc.messenger.groupUnread||[]).forEach(function(g){
-          if(g.count>0)items.push({key:"group-chat:"+g.id,kind:"group-chat",id:g.id,title:"Unread group messages",detail:g.count+" unread message(s) in a group you joined.",label:"Open group chat"});
+          if(g.count>0)items.push({key:"group-chat:"+g.id+":"+g.count,kind:"group-chat",id:g.id,title:"Unread group messages",detail:g.count+" unread message(s) in a group you joined.",label:"Open group chat"});
         });
         return items;
       }
@@ -2519,9 +2519,9 @@ function homeHtml() {
             markNotificationRead(notificationKey);state.notificationsOpen=false;
             if(notificationKind==="connection"){state.peopleView="available";state.tab="people";loadAdminPanel();}
             else if(notificationKind==="group-request"){state.groupOriginTab="activity";state.openGroupId=notificationId;state.groupManageOpen=true;state.groupManageTab="requests";state.tab="discover";}
-            else if(notificationKind==="dm"){state.chatThread="dm:"+notificationUser;state.chatSection="connections";state.chatMobileOpen=true;state.tab="chat";}
-            else if(notificationKind==="public"){state.chatThread="public";state.chatSection="public";state.chatMobileOpen=true;state.tab="chat";}
-            else if(notificationKind==="group-chat"){state.chatThread="group:"+notificationId;state.chatSection="groups";state.chatMobileOpen=true;state.tab="chat";}
+            else if(notificationKind==="dm"){state.chatThread="dm:"+notificationUser;state.chatSection="connections";state.chatMobileOpen=true;state.tab="chat";pcAct("POST","/api/messenger/read",{thread:state.chatThread});}
+            else if(notificationKind==="public"){state.chatThread="public";state.chatSection="public";state.chatMobileOpen=true;state.tab="chat";pcAct("POST","/api/messenger/read",{thread:"public"});}
+            else if(notificationKind==="group-chat"){state.chatThread="group:"+notificationId;state.chatSection="groups";state.chatMobileOpen=true;state.tab="chat";pcAct("POST","/api/messenger/read",{thread:state.chatThread});}
             render();break;
           }
           case "admin-set-role": {
@@ -2720,7 +2720,7 @@ function homeHtml() {
         var sig = JSON.stringify(s);
         pc.loaded = true;
         if (sig === pc.sig && !force) return;
-        pc.sig = sig; var hadAccount = !!pc.me; pc.me = s.me; if(hadAccount && !pc.me) pc.roleChoice = null; try { state.pinnedChatKeys = JSON.parse(localStorage.getItem("cc-pinned-" + (pc.me && pc.me.username || "guest")) || "[]"); } catch (err) { state.pinnedChatKeys = []; } pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
+        pc.sig = sig; var hadAccount = !!pc.me, previousUsername=pc.me&&pc.me.username; pc.me = s.me; if(hadAccount && !pc.me) { pc.roleChoice = null; state.notificationsAutoShownUser=null; state.notificationsOpen=false; } if(pc.me&&previousUsername&&previousUsername!==pc.me.username){state.notificationsAutoShownUser=null;state.notificationsOpen=false;} try { state.pinnedChatKeys = JSON.parse(localStorage.getItem("cc-pinned-" + (pc.me && pc.me.username || "guest")) || "[]"); } catch (err) { state.pinnedChatKeys = []; } pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
         maybeOpenNotifications();
         render();
       }
