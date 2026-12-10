@@ -21,6 +21,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /** Shared accounts and project chat. Everything is saved to one JSON file. */
 public final class ProjectApi {
@@ -169,6 +171,11 @@ public final class ProjectApi {
         if (path.startsWith("/api/admin/")) return routeAdmin(method,path,data,me);
         if (path.startsWith("/api/files/")) return routeFiles(method,path,data,me);
         if (path.equals("/api/profile")) return routeProfile(method, data, me);
+        if (path.equals("/api/calls/ice-servers")) {
+            if (!"GET".equals(method)) throw new CampusException(405, "Method not allowed.");
+            if (me == null) throw new CampusException(401, "Log in first.");
+            return new Result(turnIceServers(), null, false);
+        }
         if (path.equals("/api/calls") || path.startsWith("/api/calls/")) return new Result(callManager.route(method, path, data, me, accounts, connections), null, false);
         if (path.equals("/api/connections") || path.startsWith("/api/connections/")) return routeConnections(method,path,data,me);
         if (path.equals("/api/messenger") || path.startsWith("/api/messenger/")) return routeMessenger(method, path, data, me);
@@ -176,6 +183,51 @@ public final class ProjectApi {
     }
 
 
+
+    /** Issues short-lived Cloudflare TURN credentials without exposing the TURN key to browsers. */
+    private String turnIceServers() throws CampusException {
+        String keyId = System.getenv("TURN_KEY_ID");
+        String keySecret = System.getenv("TURN_KEY_API_TOKEN");
+        if (keyId == null || keyId.trim().isEmpty() || keySecret == null || keySecret.trim().isEmpty()) {
+            return "{\\"turnAvailable\\":false,\\"iceServers\\":[{\\"urls\\":[\\"stun:stun.l.google.com:19302\\" ]},{\\"urls\\":[\\"stun:stun.cloudflare.com:3478\\",\\"stun:stun.cloudflare.com:443\\"]}]}";
+        }
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL("https://rtc.live.cloudflare.com/v1/turn/keys/" + keyId.trim() + "/credentials/generate-ice-servers");
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(7000);
+            connection.setReadTimeout(7000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Authorization", "Bearer " + keySecret.trim());
+            connection.setRequestProperty("Content-Type", "application/json");
+            byte[] request = "{\\"ttl\\":86400}".getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(request.length);
+            try (java.io.OutputStream out = connection.getOutputStream()) { out.write(request); }
+            int status = connection.getResponseCode();
+            java.io.InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
+            StringBuilder body = new StringBuilder();
+            if (stream != null) {
+                try (java.io.InputStream in = stream) {
+                    byte[] buffer = new byte[4096]; int n;
+                    while ((n = in.read(buffer)) != -1) body.append(new String(buffer, 0, n, StandardCharsets.UTF_8));
+                }
+            }
+            if (status < 200 || status >= 300 || !body.toString().contains("\\"iceServers\\"")) {
+                System.err.println("Cloudflare TURN credential request failed (HTTP " + status + ").");
+                throw new CampusException(502, "TURN relay credentials could not be obtained. Check the Cloudflare TURN key configuration.");
+            }
+            String response = body.toString();
+            return response.substring(0, response.lastIndexOf('}')) + ",\\"turnAvailable\\":true}";
+        } catch (CampusException e) {
+            throw e;
+        } catch (Exception e) {
+            System.err.println("Cloudflare TURN request failed: " + e.getClass().getSimpleName());
+            throw new CampusException(502, "TURN relay service is temporarily unavailable. Please try again.");
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
 
     private synchronized Result routeConnections(String method, String path, Map<String,Object> data, String me) throws CampusException {
         if (me == null) throw new CampusException(401, "Log in first.");

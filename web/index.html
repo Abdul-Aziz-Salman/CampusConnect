@@ -2735,7 +2735,7 @@ function homeHtml() {
 
 
       /* WebRTC calling: signaling is authenticated by the existing CampusConnect session. */
-      var ccCall={call:null,peer:null,local:null,remote:null,cursor:0,pending:[],busy:false,polling:false,muted:false,cameraOff:false,error:"",connectedAt:0,connectionState:"new"};
+      var ccCall={call:null,peer:null,local:null,remote:null,cursor:0,pending:[],busy:false,polling:false,muted:false,cameraOff:false,error:"",connectedAt:0,connectionState:"new",turnAvailable:false};
       function ccCallPost(path,data){return apiCall("POST",path,data||{});}
       function ccCallCleanup(){if(ccCall.peer){try{ccCall.peer.close();}catch(e){}}if(ccCall.local)ccCall.local.getTracks().forEach(function(t){t.stop();});ccCall.peer=null;ccCall.local=null;ccCall.remote=null;ccCallAudioUnlocked=false;ccCall.pending=[];ccCall.cursor=0;ccCall.busy=false;ccCall.muted=false;ccCall.cameraOff=false;ccCall.connectedAt=0;ccCall.connectionState="new";}
       var ccCallAudioUnlocked=false;
@@ -2756,7 +2756,12 @@ function homeHtml() {
         if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Microphone/camera access requires a supported browser and HTTPS.");
         ccCall.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:ccCall.call.mode==="video"});
         ccCall.remote=new MediaStream();
-        var p=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun.cloudflare.com:3478"}]});
+        var relayConfig;
+        try{relayConfig=await apiCall("GET","/api/calls/ice-servers");}
+        catch(e){throw new Error("Could not load call network configuration: "+e.message);}
+        if(!relayConfig||!Array.isArray(relayConfig.iceServers)||!relayConfig.iceServers.length)throw new Error("Call network configuration is invalid.");
+        ccCall.turnAvailable=!!relayConfig.turnAvailable;
+        var p=new RTCPeerConnection({iceServers:relayConfig.iceServers,iceTransportPolicy:"all"});
         ccCall.peer=p;
         ccCall.local.getTracks().forEach(function(t){p.addTrack(t,ccCall.local);});
         p.ontrack=function(e){
@@ -2766,12 +2771,12 @@ function homeHtml() {
         p.onconnectionstatechange=function(){
           ccCall.connectionState=p.connectionState;
           if(p.connectionState==="connected"&&!ccCall.connectedAt)ccCall.connectedAt=Date.now();
-          if(p.connectionState==="failed")ccCall.error="Peer connection failed. This network may require a TURN relay.";
+          if(p.connectionState==="failed")ccCall.error=ccCall.turnAvailable?"Peer connection failed even with TURN enabled. The network may be blocking relay traffic; try switching Wi-Fi/mobile data.":"Peer connection failed: TURN relay is not configured yet. Configure Cloudflare TURN credentials on the server to connect across restrictive networks.";
           else if(p.connectionState==="disconnected")ccCall.error="Connection interrupted. Trying to reconnect…";
           else if(p.connectionState==="connected")ccCall.error="";
           ccCallRender();
         };
-        p.oniceconnectionstatechange=function(){if(p.iceConnectionState==="failed"){ccCall.error="ICE connection failed: no direct network path. A TURN relay may be required.";ccCallRender();}};
+        p.oniceconnectionstatechange=function(){if(p.iceConnectionState==="failed"){ccCall.error=ccCall.turnAvailable?"ICE failed: no usable direct or TURN relay route. Try another network.":"ICE failed: no direct route, and TURN relay is not configured. Configure Cloudflare TURN on the server.";ccCallRender();}};
         p.onicecandidate=function(e){if(e.candidate)ccCallPost("/api/calls/signal",{callId:ccCall.call.callId,type:"ice",payload:e.candidate.toJSON()}).catch(function(err){ccCall.error="ICE signaling failed: "+err.message;ccCallRender();});};
         ccCallRender();
         if(caller){var offer=await p.createOffer();await p.setLocalDescription(offer);await ccCallPost("/api/calls/signal",{callId:ccCall.call.callId,type:"offer",payload:{type:p.localDescription.type,sdp:p.localDescription.sdp}});}
