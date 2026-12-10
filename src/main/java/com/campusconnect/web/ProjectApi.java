@@ -1,6 +1,7 @@
 package com.campusconnect.web;
 
 import com.campusconnect.service.Accounts;
+import com.campusconnect.service.CallManager;
 import com.campusconnect.service.Project;
 import com.campusconnect.service.SupabasePersistence;
 import com.campusconnect.service.SupabaseStorage;
@@ -40,6 +41,7 @@ public final class ProjectApi {
     }
 
     private final Accounts accounts = new Accounts();
+    private final CallManager callManager = new CallManager();
     private final List<Project> projects = new ArrayList<>(); // newest first
     private final Map<String, Profile> profiles = new HashMap<>();
     private final Map<String, Set<Integer>> savedPosts = new HashMap<>();
@@ -167,6 +169,7 @@ public final class ProjectApi {
         if (path.startsWith("/api/admin/")) return routeAdmin(method,path,data,me);
         if (path.startsWith("/api/files/")) return routeFiles(method,path,data,me);
         if (path.equals("/api/profile")) return routeProfile(method, data, me);
+        if (path.equals("/api/calls") || path.startsWith("/api/calls/")) return new Result(callManager.route(method, path, data, me, accounts, connections), null, false);
         if (path.equals("/api/connections") || path.startsWith("/api/connections/")) return routeConnections(method,path,data,me);
         if (path.equals("/api/messenger") || path.startsWith("/api/messenger/")) return routeMessenger(method, path, data, me);
         return routeProjects(method, path, data, me);
