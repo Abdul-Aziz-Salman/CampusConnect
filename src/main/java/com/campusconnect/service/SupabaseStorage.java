@@ -29,8 +29,13 @@ public final class SupabaseStorage {
                 .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
         Map<String,Object> data = sendJson(request);
         String relative = Json.getString(data, "url");
-        if (relative.isEmpty()) throw new IOException("Supabase did not return a signed upload URL.");
-        return relative.startsWith("http") ? relative : base + relative;
+        String token = Json.getString(data, "token");
+        if (relative.isEmpty() || token.isEmpty()) throw new IOException("Supabase did not return a complete signed upload URL.");
+        String signedUrl = relative.startsWith("http") ? relative : base + relative;
+        // The Storage REST endpoint returns the URL path and the signed token separately.
+        // A raw PUT without this token is rejected by Storage (often surfaced as "Failed to fetch").
+        return signedUrl + (signedUrl.contains("?") ? "&" : "?") + "token="
+                + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
     public String createDownloadUrl(String objectPath, String downloadName) throws IOException {
