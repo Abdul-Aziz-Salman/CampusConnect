@@ -61,9 +61,7 @@ public class ApiHandler implements HttpHandler {
                 String id=path.substring("/api/files/download/".length());
                 if(id.isEmpty() || id.contains("/")) throw new CampusException(400,"Invalid attachment ID.");
                 ProjectApi.Download file=projects.downloadFile(id,Http.cookie(exchange,SESSION_COOKIE));
-                String safeName=file.name.replaceAll("[\\\\r\\\\n\\\\\\\"]","_");
-                String encodedName=java.net.URLEncoder.encode(safeName,java.nio.charset.StandardCharsets.UTF_8).replace("+","%20");
-                exchange.getResponseHeaders().set("Content-Disposition","attachment; filename=\"download\"; filename*=UTF-8''"+encodedName);
+                exchange.getResponseHeaders().set("Content-Disposition","attachment");
                 Http.send(exchange,200,file.mime==null || file.mime.isEmpty()?"application/octet-stream":file.mime,file.bytes);
                 return;
             }
