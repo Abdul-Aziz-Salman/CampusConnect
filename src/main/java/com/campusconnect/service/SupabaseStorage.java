@@ -56,6 +56,25 @@ public final class SupabaseStorage {
         }
     }
 
+    /** Fetch a private object server-to-server for a same-origin authenticated download. */
+    public byte[] downloadObject(String objectPath) throws IOException {
+        requireConfigured();
+        String endpoint=base+"/storage/v1/object/"+BUCKET+"/"+encodePath(objectPath);
+        HttpRequest request=request(endpoint).GET().build();
+        try {
+            HttpResponse<byte[]> response=client.send(request,HttpResponse.BodyHandlers.ofByteArray());
+            if(response.statusCode()<200 || response.statusCode()>=300) {
+                String detail=new String(response.body(),StandardCharsets.UTF_8);
+                throw new IOException("Supabase Storage download failed with HTTP "+response.statusCode()
+                        +(detail.isEmpty()?"":": "+detail));
+            }
+            return response.body();
+        } catch(InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Supabase Storage download was interrupted.",e);
+        }
+    }
+
     public String createDownloadUrl(String objectPath, String downloadName) throws IOException {
         requireConfigured();
         String endpoint = base + "/storage/v1/object/sign/" + BUCKET + "/" + encodePath(objectPath);
