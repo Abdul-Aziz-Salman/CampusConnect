@@ -3,6 +3,7 @@ package com.campusconnect.web;
 import com.campusconnect.service.Accounts;
 import com.campusconnect.service.Project;
 import com.campusconnect.service.SupabasePersistence;
+import com.campusconnect.service.SupabaseStorage;
 import com.campusconnect.util.CampusException;
 import com.campusconnect.util.Json;
 
@@ -18,6 +19,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
+import java.util.UUID;
 
 /** Shared accounts and project chat. Everything is saved to one JSON file. */
 public final class ProjectApi {
@@ -47,6 +49,12 @@ public final class ProjectApi {
     // Sender username -> usernames who have received a pending connection request.
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
     private final Map<String, Long> lastSeen = new HashMap<>();
+    private final Map<String, FileAttachment> attachments = new HashMap<>();
+    private final SupabaseStorage fileStore = new SupabaseStorage();
+    private static final class FileAttachment {
+        String id, owner, targetType, target, path, name, mime; long size; boolean attached;
+        String toJson() { return "{\"id\":"+Json.quote(id)+",\"owner\":"+Json.quote(owner)+",\"targetType\":"+Json.quote(targetType)+",\"target\":"+Json.quote(target)+",\"path\":"+Json.quote(path)+",\"name\":"+Json.quote(name)+",\"mime\":"+Json.quote(mime)+",\"size\":"+size+",\"attached\":"+attached+"}"; }
+    }
     private static final class Profile {
         String name="", handle="", role="student", designation="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", facebook="", whatsapp="", instagram="", x="", phone="", avatar="";
         List<String> researchAreas=new ArrayList<>(), expertise=new ArrayList<>();
@@ -95,7 +103,7 @@ public final class ProjectApi {
     }
 
     public static boolean handles(String path) {
-        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/");
+        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/") || path.startsWith("/api/files/");
     }
 
     /** True only when the supplied session token belongs to a logged-in account. */
@@ -156,6 +164,7 @@ public final class ProjectApi {
             accounts.changePassword(me, token, rawString(data,"oldPassword"), rawString(data,"newPassword"));
             return new Result(stateJson(me), null, false);
         }
+        if (path.startsWith("/api/files/")) return routeFiles(method,path,data,me);
         if (path.equals("/api/profile")) return routeProfile(method, data, me);
         if (path.equals("/api/connections") || path.startsWith("/api/connections/")) return routeConnections(method,path,data,me);
         if (path.equals("/api/messenger") || path.startsWith("/api/messenger/")) return routeMessenger(method, path, data, me);
