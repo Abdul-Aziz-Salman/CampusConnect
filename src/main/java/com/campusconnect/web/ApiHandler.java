@@ -57,6 +57,16 @@ public class ApiHandler implements HttpHandler {
             if ((path.equals("/api/auth/login") || path.equals("/api/auth/register")) && !logins.allow(ip)) {
                 throw new CampusException(429, "Too many sign-in attempts from this network. Try again later.");
             }
+            if (method.equals("GET") && path.startsWith("/api/files/download/")) {
+                String id=path.substring("/api/files/download/".length());
+                if(id.isEmpty() || id.contains("/")) throw new CampusException(400,"Invalid attachment ID.");
+                ProjectApi.Download file=projects.downloadFile(id,Http.cookie(exchange,SESSION_COOKIE));
+                String safeName=file.name.replaceAll("[\\\\r\\\\n\\\\\\\"]","_");
+                String encodedName=java.net.URLEncoder.encode(safeName,java.nio.charset.StandardCharsets.UTF_8).replace("+","%20");
+                exchange.getResponseHeaders().set("Content-Disposition","attachment; filename=\"download\"; filename*=UTF-8''"+encodedName);
+                Http.send(exchange,200,file.mime==null || file.mime.isEmpty()?"application/octet-stream":file.mime,file.bytes);
+                return;
+            }
             if (method.equals("POST") && path.startsWith("/api/files/upload/")) {
                 String id = path.substring("/api/files/upload/".length());
                 if (id.isEmpty() || id.contains("/")) throw new CampusException(400, "Invalid upload ID.");
