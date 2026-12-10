@@ -1626,7 +1626,8 @@ function homeHtml() {
       function groupDetailHtml(q) {
         var owner=findAccount(q.ownerUsername),ownerProfile=owner&&owner.profile||{},ownerAvatar=ownerProfile.avatar?'<button type="button" data-profile-photo="'+esc(ownerProfile.avatar)+'" style="border:0;background:none;padding:0;line-height:0"><img src="'+esc(ownerProfile.avatar)+'" alt="Group creator" style="width:58px;height:58px;border-radius:50%;object-fit:cover"></button>':'<span class="inbox-avatar" style="width:58px;height:58px;flex-basis:58px;font-size:1.3rem">'+esc((q.owner||"G").slice(0,1).toUpperCase())+'</span>';
         var members=q.memberUsernames||[],ownerMode=!!q.isOwner,memberMode=!!(q.isMember||q.isOwner);
-        var h='<section class="tab-panel group-detail-view"><button type="button" class="btn-ghost" data-action="close-group">← Back to Discover</button>';
+        var backLabel=state.groupOriginTab==="activity"?"Activity":state.groupOriginTab==="profile"?"Profile":state.groupOriginTab==="people"?"People":"Discover";
+        var h='<section class="tab-panel group-detail-view"><button type="button" class="btn-ghost" data-action="close-group">← Back to '+backLabel+'</button>';
         h+='<div class="card" style="margin-top:1rem;padding:clamp(1rem,3vw,1.7rem);border-radius:20px;background:linear-gradient(135deg,rgba(99,102,241,.13),rgba(20,184,166,.08))"><p class="hero-kicker">CAMPUS GROUP · '+esc((q.type||"group").toUpperCase())+'</p><h1 style="margin:.35rem 0 .5rem;font-size:clamp(1.6rem,4vw,2.2rem)">'+esc(q.title)+'</h1><p class="hero-sub">'+esc(q.description||"A shared space to connect, collaborate and make progress together.")+'</p><div style="display:flex;align-items:center;gap:.8rem;margin-top:1.2rem">'+ownerAvatar+'<div><span class="mini-label">GROUP CREATOR</span><div><button type="button" data-profile-preview="'+esc(q.ownerUsername||"")+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:850;font-size:1rem">'+esc(q.owner||"Campus member")+'</button></div><span class="t-sub">Created '+fmtDate(q.createdAt)+'</span></div><span class="count" style="margin-left:auto">'+q.memberCount+' members</span></div></div>';
         if(memberMode)h+='<section class="card group-chat-priority" style="margin-top:1rem;padding:1.2rem">'+pcRoom(q,true)+'</section>';else h+='<div class="card" style="margin-top:1rem;padding:1rem"><p class="t-sub">Join this group to access its private chat.</p></div>';
         h+='<div class="grid-cards" style="margin-top:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))"><section class="card" style="padding:1.2rem"><div class="section-head"><div><h3>About this group</h3><p class="t-sub">What this space is for</p></div><span class="post-type-label">'+esc(q.type||"Group")+'</span></div>';
@@ -1980,6 +1981,8 @@ function homeHtml() {
       function activityGroupCardHtml(p, sectionLabel) {
         var h='<article class="activity-group-card"><div class="activity-group-card-top"><span class="post-type-label">'+esc((p.type||"group").replace(/_/g," "))+'</span><span class="t-sub">'+esc(sectionLabel)+'</span></div><h4>'+esc(p.title)+'</h4><p class="activity-group-description">'+esc(p.description||"A shared campus space for collaboration.")+'</p>';
         if(p.skillsNeeded&&p.skillsNeeded.length)h+='<div class="chip-row">'+p.skillsNeeded.slice(0,4).map(function(x){return chipHtml(x,"sage");}).join('')+'</div>';
+        if(p.tags&&p.tags.length)h+='<div class="chip-row">'+p.tags.slice(0,4).map(function(x){return chipHtml("#"+x,"plain");}).join('')+'</div>';
+        if(p.meeting)h+='<p class="t-sub" style="margin:0">◷ '+esc(p.meeting)+'</p>';
         h+='<div class="activity-group-meta"><span>'+Number(p.memberCount||0)+' members</span>'+(p.course?'<span>'+esc(p.course)+'</span>':'')+(p.deadline?'<span>Due '+esc(fmtDate(p.deadline))+'</span>':'')+'</div><button type="button" class="btn-ghost" data-action="open-group" data-id="'+Number(p.id)+'">Open group →</button></article>';
         return h;
       }
@@ -2012,7 +2015,7 @@ function homeHtml() {
         if(!account)return '<section class="tab-panel profile-shell"><div class="card-empty">This profile is no longer available.</div><button class="btn-ghost" data-action="profile-view-back">← My profile</button></section>';
         var p=account.profile||{},username=account.username,name=p.name||account.name||username,own=!!(pc.me&&username===pc.me.username),teacher=p.role==="teacher";
         var created=(pc.projects||[]).filter(function(x){return x.ownerUsername===username;});
-        var joined=(pc.projects||[]).filter(function(x){return (x.memberUsernames||[]).indexOf(username)>=0&&!x.isOwner;});
+        var joined=(pc.projects||[]).filter(function(x){return (x.memberUsernames||[]).indexOf(username)>=0&&x.ownerUsername!==username;});
         var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◉','WhatsApp',p.whatsapp],['◎','Instagram',p.instagram],['𝕏','X',p.x]].filter(function(x){return !!x[2];});
         var avatar=p.avatar?'<img src="'+esc(p.avatar)+'" alt="'+esc(name)+'" class="profile-page-avatar-img">':avatarHtml(name,92);
         var h='<section class="tab-panel profile-shell profile-page" aria-label="'+(own?'Your profile':esc(name)+" profile")+'">';
