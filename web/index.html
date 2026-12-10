@@ -2771,12 +2771,12 @@ function homeHtml() {
         p.onconnectionstatechange=function(){
           ccCall.connectionState=p.connectionState;
           if(p.connectionState==="connected"&&!ccCall.connectedAt)ccCall.connectedAt=Date.now();
-          if(p.connectionState==="failed")ccCall.error=ccCall.turnAvailable?"Peer connection failed even with TURN enabled. The network may be blocking relay traffic; try switching Wi-Fi/mobile data.":"Peer connection failed: TURN relay is not configured yet. Configure Cloudflare TURN credentials on the server to connect across restrictive networks.";
+          if(p.connectionState==="failed")ccCall.error=ccCall.turnAvailable?"Peer connection failed even with TURN enabled. The network may be blocking relay traffic; try switching Wi-Fi/mobile data.":"Peer connection failed: TURN relay is not configured yet. Configure Metered TURN credentials on the server to connect across restrictive networks.";
           else if(p.connectionState==="disconnected")ccCall.error="Connection interrupted. Trying to reconnect…";
           else if(p.connectionState==="connected")ccCall.error="";
           ccCallRender();
         };
-        p.oniceconnectionstatechange=function(){if(p.iceConnectionState==="failed"){ccCall.error=ccCall.turnAvailable?"ICE failed: no usable direct or TURN relay route. Try another network.":"ICE failed: no direct route, and TURN relay is not configured. Configure Cloudflare TURN on the server.";ccCallRender();}};
+        p.oniceconnectionstatechange=function(){if(p.iceConnectionState==="failed"){ccCall.error=ccCall.turnAvailable?"ICE failed: no usable direct or TURN relay route. Try another network.":"ICE failed: no direct route, and TURN relay is not configured. Configure Metered TURN on the server.";ccCallRender();}};
         p.onicecandidate=function(e){if(e.candidate)ccCallPost("/api/calls/signal",{callId:ccCall.call.callId,type:"ice",payload:e.candidate.toJSON()}).catch(function(err){ccCall.error="ICE signaling failed: "+err.message;ccCallRender();});};
         ccCallRender();
         if(caller){var offer=await p.createOffer();await p.setLocalDescription(offer);await ccCallPost("/api/calls/signal",{callId:ccCall.call.callId,type:"offer",payload:{type:p.localDescription.type,sdp:p.localDescription.sdp}});}
