@@ -1765,6 +1765,11 @@ function homeHtml() {
       function notificationUnreadCount() {
         return notificationItems().filter(function(n){return !notificationIsRead(n.key);}).length;
       }
+      function markThreadNotificationsRead(thread) {
+        notificationItems().forEach(function(n){
+          if((thread==="public"&&n.kind==="public")||(thread.indexOf("dm:")===0&&n.kind==="dm"&&n.username===thread.slice(3))||(thread.indexOf("group:")===0&&n.kind==="group-chat"&&String(n.id)===thread.slice(6)))markNotificationRead(n.key);
+        });
+      }
       function maybeOpenNotifications() {
         if(!pc.me || state.notificationsAutoShownUser===pc.me.username)return;
         if(notificationUnreadCount()>0){state.notificationsOpen=true;state.notificationsAutoShownUser=pc.me.username;}
@@ -2766,6 +2771,7 @@ function homeHtml() {
         }).catch(function () {});
       }
       function pcAct(method, path, body) {
+        if(path==="/api/messenger/read"&&body&&body.thread)markThreadNotificationsRead(body.thread);
         return apiCall(method, path, body).then(function (s) {
           pc.error = "";
           if (path.indexOf("/api/messenger/") === 0 || path === "/api/messenger") {
