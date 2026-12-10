@@ -16,6 +16,7 @@ import java.util.Map;
 /** Handles every request that starts with /api/. */
 public class ApiHandler implements HttpHandler {
     private static final int MAX_BODY = 512 * 1024;
+    private static final int MAX_FILE_BODY = 10 * 1024 * 1024;
     private static final String VISITOR_COOKIE = "cc_visitor";
     private static final String SESSION_COOKIE = "cc_session";
 
@@ -55,6 +56,15 @@ public class ApiHandler implements HttpHandler {
             }
             if ((path.equals("/api/auth/login") || path.equals("/api/auth/register")) && !logins.allow(ip)) {
                 throw new CampusException(429, "Too many sign-in attempts from this network. Try again later.");
+            }
+            if (method.equals("POST") && path.startsWith("/api/files/upload/")) {
+                String id = path.substring("/api/files/upload/".length());
+                if (id.isEmpty() || id.contains("/")) throw new CampusException(400, "Invalid upload ID.");
+                String mime = exchange.getRequestHeaders().getFirst("Content-Type");
+                byte[] bytes = readBinaryBody(exchange, MAX_FILE_BODY);
+                ProjectApi.Result result = projects.uploadFile(id, Http.cookie(exchange, SESSION_COOKIE), mime, bytes);
+                Http.sendJson(exchange, 200, result.json);
+                return;
             }
             if (method.equals("POST")) {
                 String type = exchange.getRequestHeaders().getFirst("Content-Type");
@@ -147,6 +157,25 @@ public class ApiHandler implements HttpHandler {
         } catch (NumberFormatException e) {
             throw new CampusException("Bad id.");
         }
+    }
+
+    private static byte[] readBinaryBody(HttpExchange exchange, int limit) throws IOException, CampusException {
+        String length = exchange.getRequestHeaders().getFirst("Content-Length");
+        if (length != null) {
+            try {
+                if (Long.parseLong(length.trim()) > limit) throw new CampusException(413, "Files must be 10 MB or smaller.");
+            } catch (NumberFormatException e) { throw new CampusException("Bad Content-Length."); }
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buffer = new byte[16384];
+        try (InputStream in = exchange.getRequestBody()) {
+            int n;
+            while ((n = in.read(buffer)) != -1) {
+                out.write(buffer, 0, n);
+                if (out.size() > limit) throw new CampusException(413, "Files must be 10 MB or smaller.");
+            }
+        }
+        return out.toByteArray();
     }
 
     private static String readBody(HttpExchange exchange) throws IOException, CampusException {
