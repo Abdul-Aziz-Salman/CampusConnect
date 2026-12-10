@@ -1521,9 +1521,8 @@
 
             function groupPostCardHtml(q) {
         var labels = {study:"Study Group", project:"Project", research:"Research", club:"Club", opportunity:"Opportunity", faculty:"Research Partner Call"};
-        var opened = pc.open === q.id;
         var spots = Math.max(0, (q.spots || 10) - q.memberCount);
-        var h = '<article class="card discover-post-card" data-open-group="'+q.id+'">';
+        var h = '<article class="card discover-post-card">';
         h += '<div class="type-line"><span class="post-type-label">' + esc(labels[q.type] || "Campus Post") + '</span>';
         if (q.course) h += '<span style="color:var(--dim);font-size:.8rem">· ' + esc(q.course) + '</span>';
         h += '<span style="margin-left:auto;color:var(--dim);font-size:.78rem">' + fmtDate(q.createdAt) + '</span></div>';
@@ -1535,15 +1534,15 @@
         if (q.meeting) h += '<p class="note-box">' + esc(q.meeting) + '</p>';
         if (q.deadline) h += '<p class="note-box">Deadline: ' + esc(fmtDate(q.deadline)) + '</p>';
         h += '<div class="actions-row">';
+        h += '<button class="btn-primary" data-action="open-group" data-id="' + q.id + '">Open group</button>';
         if (q.isMember) {
-          h += '<span class="joined-badge">✓ Joined</span><button class="btn-primary" data-pc="open" data-id="' + q.id + '">' + (opened ? 'Hide team chat' : 'Open team chat') + '</button>';
+          h += '<span class="joined-badge">✓ Joined</span>';
           if (!q.isOwner) h += '<button class="btn-ghost" data-pc="leave" data-id="' + q.id + '">Leave</button>';
         } else {
-          h += '<button class="btn-primary" data-pc="join" data-id="' + q.id + '"' + (spots <= 0 ? ' disabled' : '') + '>Join to unlock team chat</button>';
+          h += '<button class="btn-ghost" data-pc="join" data-id="' + q.id + '"' + (spots <= 0 ? ' disabled' : '') + '>Request to join</button>';
         }
         if (q.isOwner) h += '<button class="btn-ghost" data-pc="delete" data-id="' + q.id + '">Delete post</button>';
         h += '</div>';
-        if (opened && q.isMember) h += '<div class="post-chat-inline">' + pcRoom(q, true) + '</div>';
         h += '</article>';
         return h;
       }
@@ -1883,7 +1882,7 @@ function homeHtml() {
           return h;
         }
         h+='<div class="thread-panel messenger-panel'+(state.chatMobileOpen?'':' hide-mobile')+'">';
-        h+='<div class="thread-head"><button class="back-link" data-action="chat-back">← Back</button><div style="min-width:0"><p class="font-display" style="margin:0;font-size:1rem;font-weight:800">'+esc(active.title)+'</p><p style="margin:0;font-size:.75rem;color:var(--dim)">'+esc(active.sub)+'</p></div></div>';
+        h+='<div class="thread-head"><button class="back-link" data-action="chat-back">← Back</button><div style="min-width:0;flex:1"><p class="font-display" style="margin:0;font-size:1rem;font-weight:800">'+esc(active.title)+'</p><p style="margin:0;font-size:.75rem;color:var(--dim)">'+esc(active.sub)+'</p></div>'+(active.kind==="group"?'<button type="button" class="btn-ghost" data-action="open-group" data-id="'+active.project.id+'">Group details</button>':'')+'</div>';
         var msgs=active.kind==="public"?(pc.messenger.publicMessages||[]):active.kind==="group"?(active.project.messages||[]):(active.thread.messages||[]);
         h+='<div class="community-messages msg-scroll cc-chat-stream" id="chat-scroll" aria-live="polite">';
         if(!msgs.length) h+='<div class="card-empty">No messages yet. Start the conversation.</div>';
@@ -2379,10 +2378,8 @@ function homeHtml() {
         var input=document.getElementById("messenger-input");
         apiCall("POST","/api/files/upload-url",{targetType:targetType,target:target,name:file.name,mime:mime,size:file.size})
           .then(function(data){
-            return fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":mime},body:file}).then(function(res){
-              if(!res.ok) throw new Error("Upload failed. Please try again.");
-              return data.id;
-            });
+            return fetch("/api/files/upload/"+encodeURIComponent(data.id),{method:"POST",credentials:"same-origin",headers:{"Content-Type":mime},body:file})
+              .then(function(res){return res.json().then(function(payload){if(!res.ok)throw new Error(payload.error||"The server could not store this file.");return data.id;});});
           }).then(function(id){
             var path=targetType==="group"?"/api/projects/send":"/api/messenger/direct/send";
             var payload={body:"[[cc-file:"+id+"]]"}; if(targetType==="group")payload.id=Number(target);else payload.to=target;
@@ -2636,7 +2633,7 @@ function homeHtml() {
         h += '<div class="thread-panel group-chat-panel"><div class="msg-scroll group-chat-stream" id="pc-scroll" aria-live="polite">' +
           (p.messages.length ? p.messages.map(function(m){var match=(m.body||"").match(/^\[\[cc-file:([0-9a-fA-F-]{36})\]\]$/);if(match)return '<div class="cc-chat-message'+(m.mine?' mine':'')+'"><div class="cc-chat-bubble"><strong>'+esc(m.name||"Group member")+'</strong><div class="cc-attachment-card"><span>📎 Shared attachment</span><button type="button" class="btn-ghost" data-file-download="'+esc(match[1])+'">Download</button></div><time>'+pcTime(m.time)+'</time></div></div>';return bubbleHtml({sender:m.name||"Group member",body:m.body,createdAt:m.time,mine:!!m.mine},false);}).join('') :
           '<div class="community-empty"><strong>Your group chat starts here</strong><p>Share an update, ask a question or coordinate your next step.</p></div>') +
-          '</div><div class="composer"><div class="composer-row"><input class="input" id="pc-msg" placeholder="Message your group…" maxlength="1000" autocomplete="off" aria-label="Group message" /><button type="button" class="btn-primary" data-pc="send" data-id="'+p.id+'">Send</button></div></div></div>';
+          '</div><div class="composer"><div class="composer-row"><input type="file" id="messenger-file" hidden><button type="button" class="btn-ghost" data-attach-chat="group:'+p.id+'" aria-label="Attach a file" title="Attach a file">＋</button><input class="input" id="pc-msg" placeholder="Message your group…" maxlength="1000" autocomplete="off" aria-label="Group message" /><button type="button" class="btn-primary" data-pc="send" data-id="'+p.id+'">Send</button></div><p class="t-sub" style="margin:.35rem 0 0">Attach a document or image · up to 10 MB</p></div></div>';
         return h;
       }
 
@@ -2713,10 +2710,6 @@ function homeHtml() {
         if (peopleView) { state.peopleView = peopleView.getAttribute("data-people-view"); render(); return; }
         var presenceView=e.target.closest("[data-presence-view]");
         if(presenceView){state.peoplePresenceView=presenceView.getAttribute("data-presence-view");render();return;}
-        var openGroup=e.target.closest("[data-open-group]");
-        if(openGroup&&!e.target.closest("button,a,input,label")){
-          state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(openGroup.getAttribute("data-open-group"));state.groupManageOpen=false;state.groupMembersExpanded=false;state.groupManageTab="members";state.tab="discover";render();window.scrollTo(0,0);return;
-        }
         var el = e.target.closest("[data-pc]");
         if (!el) return;
         var id = Number(el.getAttribute("data-id"));
@@ -2802,7 +2795,8 @@ function homeHtml() {
         if(!data.users.length)h+='<p class="t-sub">No accounts found.</p>';
         data.users.forEach(function(u){
           var protectedUser=u.privilege==="superadmin"||u.username==="salman";
-          h+='<div class="admin-user-row" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.85rem 0;border-top:1px solid var(--border)"><div style="min-width:150px;flex:1"><strong>'+esc(u.name)+'</strong><div class="t-sub">@'+esc(u.username)+' · '+esc(u.role)+'</div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
+          var personAvatar=u.avatar?'<img src="'+esc(u.avatar)+'" alt="'+esc(u.name)+'" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--border)">':avatarHtml(u.name||u.username,48);
+          h+='<div class="admin-user-row" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.85rem 0;border-top:1px solid var(--border)">'+personAvatar+'<div style="min-width:150px;flex:1"><strong>'+esc(u.name)+'</strong><div class="t-sub">Full account ID: <strong>@'+esc(u.username)+'</strong></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
           if(level==="superadmin"&&!protectedUser){
             h+='<select class="input" style="max-width:150px" data-admin-role="'+esc(u.username)+'"><option value="user"'+(u.privilege==="user"?' selected':'')+'>User</option><option value="moderator"'+(u.privilege==="moderator"?' selected':'')+'>Moderator</option><option value="admin"'+(u.privilege==="admin"?' selected':'')+'>Admin</option></select><button class="btn-ghost" data-action="admin-set-role" data-username="'+esc(u.username)+'">Save role</button>';
           }
