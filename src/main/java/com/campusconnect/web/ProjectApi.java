@@ -48,13 +48,14 @@ public final class ProjectApi {
     private final Map<String, Set<String>> connectionRequests = new HashMap<>();
     private final Map<String, Long> lastSeen = new HashMap<>();
     private static final class Profile {
-        String name="", handle="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", avatar="";
+        String name="", handle="", role="student", designation="", university="", department="", year="", bio="", github="", linkedin="", portfolio="", facebook="", whatsapp="", instagram="", x="", phone="", avatar="";
+        List<String> researchAreas=new ArrayList<>(), expertise=new ArrayList<>();
         List<String> skills=new ArrayList<>(), interests=new ArrayList<>(), lookingFor=new ArrayList<>();
         String toJson() {
-            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"role\":"+Json.quote(role)+",\"designation\":"+Json.quote(designation)+",\"researchAreas\":"+Json.strings(researchAreas)+",\"expertise\":"+Json.strings(expertise)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"avatar\":"+Json.quote(avatar)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
         String toPublicJson() {
-            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
+            return "{\"name\":"+Json.quote(name)+",\"handle\":"+Json.quote(handle)+",\"role\":"+Json.quote(role)+",\"designation\":"+Json.quote(designation)+",\"researchAreas\":"+Json.strings(researchAreas)+",\"expertise\":"+Json.strings(expertise)+",\"avatar\":"+Json.quote(avatar)+",\"university\":"+Json.quote(university)+",\"department\":"+Json.quote(department)+",\"year\":"+Json.quote(year)+",\"bio\":"+Json.quote(bio)+",\"github\":"+Json.quote(github)+",\"linkedin\":"+Json.quote(linkedin)+",\"portfolio\":"+Json.quote(portfolio)+",\"facebook\":"+Json.quote(facebook)+",\"whatsapp\":"+Json.quote(whatsapp)+",\"instagram\":"+Json.quote(instagram)+",\"x\":"+Json.quote(x)+",\"phone\":"+Json.quote(phone)+",\"skills\":"+Json.strings(skills)+",\"interests\":"+Json.strings(interests)+",\"lookingFor\":"+Json.strings(lookingFor)+"}";
         }
     }
 
@@ -114,13 +115,22 @@ public final class ProjectApi {
     public Result route(String method, String path, Map<String, Object> data, String token) throws CampusException {
         // Password hashing is slow, so these calls run without holding this object's lock.
         if (method.equals("POST") && path.equals("/api/auth/register")) {
+            String role = rawString(data, "role");
+            if (role.isEmpty()) role = "student"; // Backward compatibility for older API clients.
+            if (!role.equals("student") && !role.equals("teacher")) throw new CampusException("Choose Student or Teacher first.");
             String t = accounts.register(Json.getString(data, "username"), rawString(data, "password"),
-                    Json.getString(data, "name"));
+                    Json.getString(data, "name"), role);
             return new Result(stateJson(accounts.usernameFor(t)), t, false);
         }
         if (method.equals("POST") && path.equals("/api/auth/login")) {
             String t = accounts.login(Json.getString(data, "username"), rawString(data, "password"));
-            return new Result(stateJson(accounts.usernameFor(t)), t, false);
+            String signedInUser = accounts.usernameFor(t);
+            String selectedRole = rawString(data, "role");
+            if (!selectedRole.isEmpty() && !accounts.roleFor(signedInUser).equals(selectedRole)) {
+                accounts.logout(t);
+                throw new CampusException("This account is registered as a " + accounts.roleFor(signedInUser) + ". Choose that role to log in.");
+            }
+            return new Result(stateJson(signedInUser), t, false);
         }
         if (method.equals("POST") && path.equals("/api/auth/logout")) {
             accounts.logout(token);
@@ -132,6 +142,14 @@ public final class ProjectApi {
             if (me == null) throw new CampusException(401, "Log in first.");
             lastSeen.put(me, System.currentTimeMillis());
             return new Result(stateJson(me), null, false);
+        }
+        if (method.equals("POST") && path.equals("/api/auth/change-username")) {
+            if (me == null) throw new CampusException(401, "Log in first.");
+            String next = rawString(data, "newUsername").trim().toLowerCase(java.util.Locale.ROOT);
+            accounts.changeUsername(me, rawString(data, "currentPassword"), next);
+            renameAccountReferences(me, next);
+            markDirty();
+            return new Result(stateJson(next), null, false);
         }
         if (method.equals("POST") && path.equals("/api/auth/change-password")) {
             if (me == null) throw new CampusException(401, "Log in first.");
@@ -160,7 +178,20 @@ public final class ProjectApi {
         Set<String> outgoing = connectionRequests.computeIfAbsent(me, k -> new HashSet<>());
         Set<String> incomingFromOther = connectionRequests.computeIfAbsent(other, k -> new HashSet<>());
 
-        if (path.equals("/api/connections/request") || (path.equals("/api/connections/toggle") && Boolean.TRUE.equals(data.get("connect")))) {
+        if (path.equals("/api/connections/toggle")) {
+            // Legacy toggle endpoint is an immediate mutual connection action.
+            if (Boolean.TRUE.equals(data.get("connect"))) {
+                mine.add(other);
+                theirs.add(me);
+                outgoing.remove(other);
+                incomingFromOther.remove(me);
+            } else {
+                mine.remove(other);
+                theirs.remove(me);
+                outgoing.remove(other);
+                incomingFromOther.remove(me);
+            }
+        } else if (path.equals("/api/connections/request")) {
             if (mine.contains(other)) throw new CampusException("You are already connected.");
             if (outgoing.contains(other)) throw new CampusException("Connection request already sent.");
             outgoing.add(other);
@@ -184,24 +215,62 @@ public final class ProjectApi {
         return new Result(stateJson(me), null, false);
     }
 
+    private synchronized void renameAccountReferences(String oldName, String newName) {
+        if(oldName.equals(newName)) return;
+        if(profiles.containsKey(oldName)) profiles.put(newName,profiles.remove(oldName));
+        if(savedPosts.containsKey(oldName)) savedPosts.put(newName,savedPosts.remove(oldName));
+        if(connections.containsKey(oldName)) connections.put(newName,connections.remove(oldName));
+        if(connectionRequests.containsKey(oldName)) connectionRequests.put(newName,connectionRequests.remove(oldName));
+        for(Set<String> values:connections.values()) if(values.remove(oldName)) values.add(newName);
+        for(Set<String> values:connectionRequests.values()) if(values.remove(oldName)) values.add(newName);
+        if(lastSeen.containsKey(oldName)) lastSeen.put(newName,lastSeen.remove(oldName));
+        Map<String,Long> moved=new HashMap<>();
+        for(Map.Entry<String,Long> e:readTimes.entrySet()) {
+            String key=e.getKey();
+            String next=key.replace(oldName+":",newName+":").replace(":dm:"+oldName,":dm:"+newName);
+            if(!next.equals(key)) moved.put(next,e.getValue());
+        }
+        readTimes.keySet().removeIf(k -> k.startsWith(oldName+":") || k.contains(":dm:"+oldName));
+        readTimes.putAll(moved);
+        for(int i=0;i<publicMessages.size();i++) {
+            ChatEntry e=publicMessages.get(i);
+            if(e.from.equals(oldName)) publicMessages.set(i,new ChatEntry(newName,e.to,e.body,e.time));
+        }
+        for(int i=0;i<directMessages.size();i++) {
+            ChatEntry e=directMessages.get(i);
+            directMessages.set(i,new ChatEntry(e.from.equals(oldName)?newName:e.from,
+                    e.to.equals(oldName)?newName:e.to,e.body,e.time));
+        }
+        for(Project project:projects) project.renameUser(oldName,newName);
+    }
+
     private synchronized Result routeProfile(String method, Map<String,Object> data, String me) throws CampusException {
         if (me == null) throw new CampusException(401, "Log in first.");
         if (method.equals("GET")) return new Result(stateJson(me), null, false);
         if (!method.equals("POST")) throw new CampusException(404, "Not found.");
         Profile p = new Profile();
+        p.role = accounts.roleFor(me);
         p.name = clean(Json.getString(data,"name"),80);
         if (p.name.isEmpty()) throw new CampusException("Add your name first.");
         p.handle = clean(Json.getString(data,"handle"),30);
         if (!p.handle.isEmpty() && !p.handle.matches("[A-Za-z0-9._]{3,30}")) throw new CampusException("Username must be 3-30 characters and use only letters, numbers, dots or underscores.");
         p.university = clean(Json.getString(data,"university"),100);
         p.department = clean(Json.getString(data,"department"),80);
-        p.year = clean(Json.getString(data,"year"),40);
+        p.year = p.role.equals("student") ? clean(Json.getString(data,"year"),40) : "";
+        p.designation = p.role.equals("teacher") ? clean(Json.getString(data,"designation"),80) : "";
+        p.researchAreas = p.role.equals("teacher") ? Json.getStrings(data,"researchAreas",20,50) : new ArrayList<>();
+        p.expertise = p.role.equals("teacher") ? Json.getStrings(data,"expertise",20,50) : new ArrayList<>();
         p.bio = clean(Json.getString(data,"bio"),500);
-        p.github = safeUrl(Json.getString(data,"github"));
-        p.linkedin = safeUrl(Json.getString(data,"linkedin"));
-        p.portfolio = safeUrl(Json.getString(data,"portfolio"));
-        p.skills = Json.getStrings(data,"skills",20,50);
-        p.interests = Json.getStrings(data,"interests",20,50);
+        p.github = safeUrl(Json.getString(data,"github"),"github");
+        p.linkedin = safeUrl(Json.getString(data,"linkedin"),"linkedin");
+        p.portfolio = safeUrl(Json.getString(data,"portfolio"),"portfolio");
+        p.facebook = safeUrl(Json.getString(data,"facebook"),"facebook");
+        p.whatsapp = safeUrl(Json.getString(data,"whatsapp"),"whatsapp");
+        p.instagram = safeUrl(Json.getString(data,"instagram"),"instagram");
+        p.x = safeUrl(Json.getString(data,"x"),"x");
+        p.phone = clean(Json.getString(data,"phone"),30).replaceAll("[^0-9+() -]", "");
+        p.skills = p.role.equals("teacher") ? p.expertise : Json.getStrings(data,"skills",20,50);
+        p.interests = p.role.equals("teacher") ? p.researchAreas : Json.getStrings(data,"interests",20,50);
         p.lookingFor = Json.getStrings(data,"lookingFor",10,60);
         String avatar = Json.getString(data,"avatar");
         if (!avatar.isEmpty()) {
@@ -217,10 +286,37 @@ public final class ProjectApi {
         String v=value==null?"":value.trim();
         return v.length()>max?v.substring(0,max):v;
     }
-    private static String safeUrl(String value) {
+    private static String safeUrl(String value, String service) {
         String v=clean(value,200);
         if (v.isEmpty()) return "";
-        return (v.startsWith("https://") || v.startsWith("http://")) ? v : "";
+        // Accept common pasted handles and domains, but never permit javascript:, data: or other schemes.
+        if (v.startsWith("@")) v=v.substring(1);
+        if (!v.matches("(?i)^https?://.*")) {
+            if (v.matches("(?i)^www\\..+") || v.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}(/.*)?$")) {
+                v="https://"+v;
+            } else if (service.equals("whatsapp") && v.replaceAll("[^0-9]","").length() >= 8) {
+                v="https://wa.me/"+v.replaceAll("[^0-9]","");
+            } else if (v.matches("[A-Za-z0-9._-]{1,80}")) {
+                String host;
+                switch(service) {
+                    case "github": host="https://github.com/"; break;
+                    case "linkedin": host="https://www.linkedin.com/in/"; break;
+                    case "facebook": host="https://www.facebook.com/"; break;
+                    case "instagram": host="https://www.instagram.com/"; break;
+                    case "x": host="https://x.com/"; break;
+                    default: return "";
+                }
+                v=host+v;
+            } else return "";
+        }
+        try {
+            java.net.URI uri=new java.net.URI(v);
+            String scheme=uri.getScheme();
+            if (uri.getHost()==null || scheme==null || !(scheme.equalsIgnoreCase("https") || scheme.equalsIgnoreCase("http"))) return "";
+            return uri.toASCIIString();
+        } catch (java.net.URISyntaxException ex) {
+            return "";
+        }
     }
 
     private synchronized Result routeMessenger(String method, String path, Map<String, Object> data, String me)
@@ -424,6 +520,14 @@ public final class ProjectApi {
                 group.rejectRequest(me, Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT));
                 break;
             }
+            case "/api/projects/kick": {
+                Project group=find(data);
+                String member=Json.getString(data,"username").toLowerCase(java.util.Locale.ROOT);
+                if (!accounts.exists(member)) throw new CampusException("That account no longer exists.");
+                group.removeMember(me, member);
+                readTimes.remove(member+":group:"+group.getId());
+                break;
+            }
             case "/api/projects/leave":
                 find(data).leave(me);
                 break;
@@ -474,7 +578,8 @@ public final class ProjectApi {
             sb.append("null");
         } else {
             sb.append("{\"username\":").append(Json.quote(me))
-                    .append(",\"name\":").append(Json.quote(publicName(me))).append('}');
+                    .append(",\"name\":").append(Json.quote(publicName(me)))
+                    .append(",\"role\":").append(Json.quote(accounts.roleFor(me))).append('}');
         }
         sb.append(",\"projects\":[");
         for (int i = 0; i < projects.size(); i++) {
@@ -649,10 +754,11 @@ public final class ProjectApi {
                 for(Map.Entry<?,?> entry: ((Map<?,?>)profileData).entrySet()) {
                     if(entry.getKey() instanceof String && entry.getValue() instanceof Map) {
                         Map<String,Object> m=(Map<String,Object>)entry.getValue(); Profile p=new Profile();
-                        p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
+                        p.name=Json.getString(m,"name"); p.handle=Json.getString(m,"handle"); p.role=Json.getString(m,"role").equals("teacher")?"teacher":"student"; p.designation=Json.getString(m,"designation"); p.researchAreas=Json.getStrings(m,"researchAreas",20,50); p.expertise=Json.getStrings(m,"expertise",20,50); p.university=Json.getString(m,"university"); p.department=Json.getString(m,"department");
                         p.year=Json.getString(m,"year"); p.bio=Json.getString(m,"bio"); p.github=Json.getString(m,"github");
-                        p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.avatar=Json.getString(m,"avatar");
+                        p.linkedin=Json.getString(m,"linkedin"); p.portfolio=Json.getString(m,"portfolio"); p.facebook=Json.getString(m,"facebook"); p.whatsapp=Json.getString(m,"whatsapp"); p.instagram=Json.getString(m,"instagram"); p.x=Json.getString(m,"x"); p.phone=Json.getString(m,"phone"); p.avatar=Json.getString(m,"avatar");
                         p.skills=Json.getStrings(m,"skills",20,50); p.interests=Json.getStrings(m,"interests",20,50); p.lookingFor=Json.getStrings(m,"lookingFor",10,60);
+                        if(p.role.equals("teacher")){if(p.expertise.isEmpty())p.expertise=p.skills;if(p.researchAreas.isEmpty())p.researchAreas=p.interests;}
                         profiles.put((String)entry.getKey(),p);
                     }
                 }

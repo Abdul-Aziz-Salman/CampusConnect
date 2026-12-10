@@ -34,13 +34,15 @@ public class Accounts {
     private static class User {
         final String username;
         final String name;
+        final String role;
         final byte[] salt;
         final byte[] hash;
         final int iterations;
 
-        User(String username, String name, byte[] salt, byte[] hash, int iterations) {
+        User(String username, String name, String role, byte[] salt, byte[] hash, int iterations) {
             this.username = username;
             this.name = name;
+            this.role = "teacher".equals(role) ? "teacher" : "student";
             this.salt = salt;
             this.hash = hash;
             this.iterations = iterations;
@@ -97,6 +99,12 @@ public class Accounts {
 
     /** Creates an account and logs it in. Returns the login token. */
     public String register(String username, String password, String name) throws CampusException {
+        return register(username, password, name, "student");
+    }
+
+    /** Creates a role-specific account. Role is a self-selected category, not verified identity. */
+    public String register(String username, String password, String name, String role) throws CampusException {
+        String selectedRole = "teacher".equalsIgnoreCase(role) ? "teacher" : "student";
         String u = normalize(username);
         if (!u.matches("[a-z0-9_]{3,20}")) {
             throw new CampusException("Username must be 3 to 20 letters, numbers or underscores.");
@@ -114,7 +122,7 @@ public class Accounts {
         }
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
-        User user = new User(u, cleanName(name, u), salt, hash(password, salt, ITERATIONS), ITERATIONS);
+        User user = new User(u, cleanName(name, u), selectedRole, salt, hash(password, salt, ITERATIONS), ITERATIONS);
         String token;
         synchronized (this) {
             if (users.containsKey(u)) {
@@ -166,6 +174,25 @@ public class Accounts {
         throw new CampusException("Wrong username or password.");
     }
 
+    /** Changes a login username after checking the current password. */
+    public void changeUsername(String username, String password, String newUsername) throws CampusException {
+        String oldName=normalize(username), next=normalize(newUsername);
+        if (!next.matches("[a-z0-9_]{3,20}")) throw new CampusException("Username must be 3 to 20 letters, numbers or underscores.");
+        synchronized(this) {
+            User user=users.get(oldName);
+            if(user==null || !MessageDigest.isEqual(hash(password,user.salt,user.iterations),user.hash))
+                throw new CampusException("Current password is incorrect.");
+            if(!oldName.equals(next) && users.containsKey(next)) throw new CampusException("That username is already taken.");
+            if(!oldName.equals(next)) {
+                users.remove(oldName);
+                users.put(next,new User(next,user.name,user.role,user.salt,user.hash,user.iterations));
+                for(Map.Entry<String,Session> e:sessions.entrySet())
+                    if(e.getValue().username.equals(oldName)) e.setValue(new Session(next,e.getValue().expires));
+            }
+        }
+        onChange.run();
+    }
+
     /** Changes a password after verifying the current password; other sessions are revoked. */
     public void changePassword(String username, String currentToken, String oldPassword, String newPassword)
             throws CampusException {
@@ -177,7 +204,7 @@ public class Accounts {
         if(user==null || !MessageDigest.isEqual(hash(oldPassword,user.salt,user.iterations),user.hash))
             throw new CampusException("Current password is incorrect.");
         byte[] salt=new byte[16]; RANDOM.nextBytes(salt);
-        User updated=new User(user.username,user.name,salt,hash(newPassword,salt,ITERATIONS),ITERATIONS);
+        User updated=new User(user.username,user.name,user.role,salt,hash(newPassword,salt,ITERATIONS),ITERATIONS);
         synchronized(this) {
             users.put(u,updated);
             sessions.entrySet().removeIf(e -> e.getValue().username.equals(u) && !e.getKey().equals(currentToken));
@@ -215,6 +242,11 @@ public class Accounts {
         return names;
     }
 
+    public synchronized String roleFor(String username) {
+        User user = users.get(normalize(username));
+        return user == null ? "student" : user.role;
+    }
+
     public synchronized String displayName(String username) {
         User u = users.get(username);
         return u != null ? u.name : username;
@@ -244,6 +276,7 @@ public class Accounts {
             first = false;
             sb.append("{\"username\":").append(Json.quote(u.username))
                     .append(",\"name\":").append(Json.quote(u.name))
+                    .append(",\"role\":").append(Json.quote(u.role))
                     .append(",\"salt\":").append(Json.quote(Base64.getEncoder().encodeToString(u.salt)))
                     .append(",\"hash\":").append(Json.quote(Base64.getEncoder().encodeToString(u.hash)))
                     .append(",\"iterations\":").append(u.iterations).append('}');
@@ -266,8 +299,9 @@ public class Accounts {
                 }
                 byte[] salt = Base64.getDecoder().decode(Json.getString(m, "salt"));
                 byte[] hash = Base64.getDecoder().decode(Json.getString(m, "hash"));
+                String role = Json.getString(m, "role");
                 users.put(username, new User(username, cleanName(Json.getString(m, "name"), username),
-                        salt, hash, iterations));
+                        role, salt, hash, iterations));
             } catch (IllegalArgumentException e) {
                 System.err.println("Skipped a damaged account in the data file.");
             }

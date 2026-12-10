@@ -31,7 +31,7 @@ public class Project {
     }
 
     private final int id;
-    private final String owner;
+    private String owner;
     private final String title;
     private final String description;
     private final String type;
@@ -88,6 +88,17 @@ public class Project {
         return owner;
     }
 
+    /** Rename all references to a member when their login username changes. */
+    public synchronized void renameUser(String oldName, String newName) {
+        if (owner.equals(oldName)) owner = newName;
+        if (members.remove(oldName)) members.add(newName);
+        if (pendingRequests.remove(oldName)) pendingRequests.add(newName);
+        for (int i=0;i<messages.size();i++) {
+            Entry e=messages.get(i);
+            if(e.user.equals(oldName)) messages.set(i,new Entry(newName,e.body,e.time));
+        }
+    }
+
     public String getTitle() {
         return title;
     }
@@ -128,6 +139,13 @@ public class Project {
     }
     public synchronized List<String> memberUsernames() { return new ArrayList<>(members); }
     public synchronized List<String> pendingUsernames() { return new ArrayList<>(pendingRequests); }
+
+    /** Removes a member at the owner's request. The owner cannot remove themselves. */
+    public synchronized void removeMember(String ownerUsername, String memberUsername) throws CampusException {
+        if (!owner.equals(ownerUsername)) throw new CampusException(403, "Only the group owner can remove members.");
+        if (owner.equals(memberUsername)) throw new CampusException("The group owner cannot be removed.");
+        if (!members.remove(memberUsername)) throw new CampusException("That account is not a member of this group.");
+    }
 
     public synchronized void leave(String username) throws CampusException {
         if (owner.equals(username)) {
@@ -178,7 +196,7 @@ public class Project {
                 .append(",\"createdAt\":").append(createdAt)
                 .append(",\"skillsNeeded\":").append(Json.strings(skillsNeeded))
                 .append(",\"tags\":").append(Json.strings(tags))
-                .append(",\"owner\":").append(Json.quote(accounts.displayName(owner)))
+                .append(",\"owner\":").append(Json.quote(accounts.displayName(owner))).append(",\"ownerUsername\":").append(Json.quote(owner))
                 .append(",\"memberCount\":").append(members.size())
                 .append(",\"isMember\":").append(member)
                 .append(",\"isOwner\":").append(owner.equals(viewer))
