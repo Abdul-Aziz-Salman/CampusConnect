@@ -72,7 +72,10 @@ public final class SupabaseStorage {
     }
 
     private static String encodePath(String path) {
-        return URLEncoder.encode(path, StandardCharsets.UTF_8).replace("+", "%20");
+        String[] parts=path.split("/",-1);
+        StringBuilder encoded=new StringBuilder();
+        for(int i=0;i<parts.length;i++){if(i>0)encoded.append('/');encoded.append(URLEncoder.encode(parts[i],StandardCharsets.UTF_8).replace("+","%20"));}
+        return encoded.toString();
     }
     private static String value(String v) { return v == null ? "" : v.trim(); }
     private static String trimSlash(String v) {
