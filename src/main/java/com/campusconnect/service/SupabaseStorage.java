@@ -1,0 +1,83 @@
+package com.campusconnect.service;
+
+import com.campusconnect.util.CampusException;
+import com.campusconnect.util.Json;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Map;
+
+/** Server-only access to the private CampusConnect Supabase Storage bucket. */
+public final class SupabaseStorage {
+    private static final String BUCKET = "campusconnect-files";
+    private final String base = trimSlash(System.getenv("SUPABASE_URL"));
+    private final String key = value(System.getenv("SUPABASE_SERVICE_ROLE_KEY"));
+    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
+
+    public boolean isConfigured() { return !base.isEmpty() && !key.isEmpty(); }
+
+    public String createUploadUrl(String objectPath) throws IOException {
+        requireConfigured();
+        String endpoint = base + "/storage/v1/object/upload/sign/" + BUCKET + "/" + encodePath(objectPath);
+        HttpRequest request = request(endpoint).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
+        Map<String,Object> data = sendJson(request);
+        String relative = Json.getString(data, "url");
+        if (relative.isEmpty()) throw new IOException("Supabase did not return a signed upload URL.");
+        return relative.startsWith("http") ? relative : base + relative;
+    }
+
+    public String createDownloadUrl(String objectPath, String downloadName) throws IOException {
+        requireConfigured();
+        String endpoint = base + "/storage/v1/object/sign/" + BUCKET + "/" + encodePath(objectPath);
+        String body = "{\"expiresIn\":60,\"download\":" + Json.quote(downloadName) + "}";
+        HttpRequest request = request(endpoint).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+        Map<String,Object> data = sendJson(request);
+        String relative = Json.getString(data, "signedURL");
+        if (relative.isEmpty()) throw new IOException("Supabase did not return a signed download URL.");
+        return relative.startsWith("http") ? relative : base + relative;
+    }
+
+    private HttpRequest.Builder request(String endpoint) {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(endpoint)).timeout(Duration.ofSeconds(15))
+                .header("apikey", key);
+        if (!key.startsWith("sb_secret_")) b.header("Authorization", "Bearer " + key);
+        return b;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String,Object> sendJson(HttpRequest request) throws IOException {
+        try {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300)
+                throw new IOException("Supabase Storage request failed with HTTP " + response.statusCode());
+            return Json.parseObject(response.body());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Supabase Storage request was interrupted.", e);
+        } catch (CampusException e) {
+            throw new IOException("Supabase Storage returned invalid JSON.", e);
+        }
+    }
+
+    private void requireConfigured() throws IOException {
+        if (!isConfigured()) throw new IOException("File sharing is not configured on the server.");
+    }
+
+    private static String encodePath(String path) {
+        return URLEncoder.encode(path, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+    private static String value(String v) { return v == null ? "" : v.trim(); }
+    private static String trimSlash(String v) {
+        String s = value(v);
+        while (s.endsWith("/")) s = s.substring(0, s.length()-1);
+        return s;
+    }
+}
