@@ -38,14 +38,23 @@ public class Accounts {
         final byte[] salt;
         final byte[] hash;
         final int iterations;
+        final String privilege;
+        final boolean suspended;
 
         User(String username, String name, String role, byte[] salt, byte[] hash, int iterations) {
+            this(username, name, role, salt, hash, iterations, "user", false);
+        }
+
+        User(String username, String name, String role, byte[] salt, byte[] hash, int iterations, String privilege, boolean suspended) {
             this.username = username;
             this.name = name;
             this.role = "teacher".equals(role) ? "teacher" : "student";
             this.salt = salt;
             this.hash = hash;
             this.iterations = iterations;
+            this.privilege = "superadmin".equals(privilege) ? "superadmin" :
+                    ("admin".equals(privilege) || "moderator".equals(privilege) ? privilege : "user");
+            this.suspended = suspended;
         }
     }
 
@@ -122,7 +131,16 @@ public class Accounts {
         }
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
-        User user = new User(u, cleanName(name, u), selectedRole, salt, hash(password, salt, ITERATIONS), ITERATIONS);
+        String privilege;
+        synchronized (this) {
+            boolean bootstrap = "salman".equalsIgnoreCase(System.getenv("CAMPUSCONNECT_BOOTSTRAP_SUPERADMIN"));
+            if (bootstrap && users.isEmpty() && !"salman".equals(u))
+                throw new CampusException(403, "The first account must use the reserved username Salman.");
+            if ("salman".equals(u) && !users.isEmpty() && !users.containsKey(u))
+                throw new CampusException(403, "That username is reserved for the super administrator.");
+            privilege = users.isEmpty() && bootstrap && "salman".equals(u) ? "superadmin" : "user";
+        }
+        User user = new User(u, cleanName(name, u), selectedRole, salt, hash(password, salt, ITERATIONS), ITERATIONS, privilege, false);
         String token;
         synchronized (this) {
             if (users.containsKey(u)) {
@@ -147,6 +165,7 @@ public class Accounts {
                         + ((a.lockedUntil - now) / 60000 + 1) + " minute(s).");
             }
             user = users.get(u);
+            if (user != null && user.suspended) throw new CampusException(403, "This account is suspended. Contact a CampusConnect administrator.");
         }
         byte[] salt = user != null ? user.salt : DUMMY_SALT;
         int iterations = user != null ? user.iterations : ITERATIONS;
@@ -204,7 +223,7 @@ public class Accounts {
         if(user==null || !MessageDigest.isEqual(hash(oldPassword,user.salt,user.iterations),user.hash))
             throw new CampusException("Current password is incorrect.");
         byte[] salt=new byte[16]; RANDOM.nextBytes(salt);
-        User updated=new User(user.username,user.name,user.role,salt,hash(newPassword,salt,ITERATIONS),ITERATIONS);
+        User updated=new User(user.username,user.name,user.role,salt,hash(newPassword,salt,ITERATIONS),ITERATIONS,user.privilege,user.suspended);
         synchronized(this) {
             users.put(u,updated);
             sessions.entrySet().removeIf(e -> e.getValue().username.equals(u) && !e.getKey().equals(currentToken));
@@ -227,7 +246,7 @@ public class Accounts {
         if (s == null) {
             return null;
         }
-        if (s.expires < System.currentTimeMillis()) {
+        if (s.expires < System.currentTimeMillis() || isSuspended(s.username)) {
             sessions.remove(token);
             return null;
         }
@@ -235,6 +254,62 @@ public class Accounts {
     }
 
     public synchronized boolean exists(String username) { return users.containsKey(username); }
+
+    public synchronized String privilegeFor(String username) {
+        User user = users.get(normalize(username));
+        return user == null ? "user" : user.privilege;
+    }
+
+    public synchronized boolean isSuspended(String username) {
+        User user = users.get(normalize(username));
+        return user != null && user.suspended;
+    }
+
+    public synchronized List<Map<String,Object>> adminAccounts() {
+        List<Map<String,Object>> result = new ArrayList<>();
+        for (User u : users.values()) {
+            Map<String,Object> item = new HashMap<>();
+            item.put("username", u.username); item.put("name", u.name);
+            item.put("role", u.role); item.put("privilege", u.privilege);
+            item.put("suspended", u.suspended);
+            result.add(item);
+        }
+        result.sort((a,b) -> String.valueOf(a.get("username")).compareTo(String.valueOf(b.get("username"))));
+        return result;
+    }
+
+    public synchronized void setPrivilege(String actor, String username, String privilege) throws CampusException {
+        if (!"superadmin".equals(privilegeFor(actor))) throw new CampusException(403, "Only the super administrator can assign staff roles.");
+        String target = normalize(username);
+        User old = users.get(target);
+        if (old == null) throw new CampusException(404, "Account not found.");
+        if ("superadmin".equals(old.privilege) || "salman".equals(target)) throw new CampusException(403, "The super administrator account is protected.");
+        if (!"user".equals(privilege) && !"admin".equals(privilege) && !"moderator".equals(privilege))
+            throw new CampusException("Choose User, Admin or Moderator.");
+        users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, privilege, old.suspended));
+        onChange.run();
+    }
+
+    public synchronized void setSuspended(String username, boolean suspended) throws CampusException {
+        String target = normalize(username);
+        User old = users.get(target);
+        if (old == null) throw new CampusException(404, "Account not found.");
+        if ("superadmin".equals(old.privilege) || "salman".equals(target)) throw new CampusException(403, "The super administrator account is protected.");
+        users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, old.privilege, suspended));
+        if (suspended) sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
+        onChange.run();
+    }
+
+    public synchronized void deleteAccount(String username) throws CampusException {
+        String target = normalize(username);
+        User old = users.get(target);
+        if (old == null) throw new CampusException(404, "Account not found.");
+        if ("superadmin".equals(old.privilege) || "salman".equals(target)) throw new CampusException(403, "The super administrator account cannot be deleted.");
+        users.remove(target);
+        sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
+        attempts.remove(target);
+        onChange.run();
+    }
 
     public synchronized List<String> usernames() {
         List<String> names = new ArrayList<>(users.keySet());
@@ -279,7 +354,9 @@ public class Accounts {
                     .append(",\"role\":").append(Json.quote(u.role))
                     .append(",\"salt\":").append(Json.quote(Base64.getEncoder().encodeToString(u.salt)))
                     .append(",\"hash\":").append(Json.quote(Base64.getEncoder().encodeToString(u.hash)))
-                    .append(",\"iterations\":").append(u.iterations).append('}');
+                    .append(",\"iterations\":").append(u.iterations)
+                    .append(",\"privilege\":").append(Json.quote(u.privilege))
+                    .append(",\"suspended\":").append(u.suspended).append('}');
         }
         return sb.append(']').toString();
     }
@@ -300,8 +377,10 @@ public class Accounts {
                 byte[] salt = Base64.getDecoder().decode(Json.getString(m, "salt"));
                 byte[] hash = Base64.getDecoder().decode(Json.getString(m, "hash"));
                 String role = Json.getString(m, "role");
+                String privilege = "salman".equals(username) ? "superadmin" : Json.getString(m, "privilege");
+                boolean suspended = Boolean.TRUE.equals(m.get("suspended"));
                 users.put(username, new User(username, cleanName(Json.getString(m, "name"), username),
-                        role, salt, hash, iterations));
+                        role, salt, hash, iterations, privilege, suspended));
             } catch (IllegalArgumentException e) {
                 System.err.println("Skipped a damaged account in the data file.");
             }
