@@ -287,7 +287,7 @@ public class Accounts {
         boolean rootActor = "salman".equals(normalize(actor));
         if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account is protected.");
         if ("superadmin".equals(old.privilege) && !rootActor)
-            throw new CampusException(403, "Only the root Super Admin can change another Super Admin's role.");
+            throw new CampusException(403, "This account cannot be modified with your current permissions.");
         if (!"user".equals(privilege) && !"admin".equals(privilege) && !"moderator".equals(privilege) && !"superadmin".equals(privilege))
             throw new CampusException("Choose User, Moderator, Admin or Super Admin.");
         users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, privilege, old.suspended));
@@ -301,7 +301,7 @@ public class Accounts {
         boolean rootActor = "salman".equals(normalize(actor));
         if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account is protected.");
         if ("superadmin".equals(old.privilege) && !rootActor)
-            throw new CampusException(403, "Only the root Super Admin can suspend or restore another Super Admin.");
+            throw new CampusException(403, "This account cannot be modified with your current permissions.");
         users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, old.privilege, suspended));
         if (suspended) sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
         onChange.run();
@@ -314,7 +314,7 @@ public class Accounts {
         boolean rootActor = "salman".equals(normalize(actor));
         if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account cannot be deleted.");
         if ("superadmin".equals(old.privilege) && !rootActor)
-            throw new CampusException(403, "Only the root Super Admin can delete another Super Admin.");
+            throw new CampusException(403, "This account cannot be modified with your current permissions.");
         users.remove(target);
         sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
         attempts.remove(target);
