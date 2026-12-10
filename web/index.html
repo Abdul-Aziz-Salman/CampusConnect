@@ -2981,6 +2981,33 @@ function homeHtml() {
           if (ps) ps.scrollTop = ps.scrollHeight;
         });
       }
+      // Delegated handlers for the calling UI, which is rebuilt during render().
+      document.addEventListener("click", function (e) {
+        var start = e.target && e.target.closest ? e.target.closest("[data-call-start]") : null;
+        if (start) {
+          e.preventDefault();
+          if (!pc.me) { alert("Sign in to make a call."); return; }
+          ccCallStart(start.getAttribute("data-call-to"), start.getAttribute("data-call-start"));
+          return;
+        }
+        var action = e.target && e.target.closest ? e.target.closest("[data-call-action]") : null;
+        if (!action) return;
+        e.preventDefault();
+        var kind = action.getAttribute("data-call-action");
+        if (kind === "accept") { ccCallAccept(); return; }
+        if (kind === "decline") { ccCallEnd("decline"); return; }
+        if (kind === "end") { ccCallEnd("end"); return; }
+        if (kind === "mute" && ccCall.local) {
+          ccCall.muted = !ccCall.muted;
+          ccCall.local.getAudioTracks().forEach(function (track) { track.enabled = !ccCall.muted; });
+          ccCallRender(); return;
+        }
+        if (kind === "camera" && ccCall.local) {
+          ccCall.cameraOff = !ccCall.cameraOff;
+          ccCall.local.getVideoTracks().forEach(function (track) { track.enabled = !ccCall.cameraOff; });
+          ccCallRender(); return;
+        }
+      });
       document.addEventListener("click", function (e) {
         if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("data-notifications-backdrop")){state.notificationsOpen=false;render();return;}
         var el = e.target.closest('[data-action="dismiss-error"]');
