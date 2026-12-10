@@ -204,7 +204,8 @@ public class Accounts {
             if(!oldName.equals(next) && users.containsKey(next)) throw new CampusException("That username is already taken.");
             if(!oldName.equals(next)) {
                 users.remove(oldName);
-                users.put(next,new User(next,user.name,user.role,user.salt,user.hash,user.iterations));
+                if ("salman".equals(oldName)) throw new CampusException(403, "The root administrator username is reserved and cannot be changed.");
+                users.put(next,new User(next,user.name,user.role,user.salt,user.hash,user.iterations,user.privilege,user.suspended));
                 for(Map.Entry<String,Session> e:sessions.entrySet())
                     if(e.getValue().username.equals(oldName)) e.setValue(new Session(next,e.getValue().expires));
             }
@@ -279,32 +280,41 @@ public class Accounts {
     }
 
     public synchronized void setPrivilege(String actor, String username, String privilege) throws CampusException {
-        if (!"superadmin".equals(privilegeFor(actor))) throw new CampusException(403, "Only the super administrator can assign staff roles.");
+        if (!"superadmin".equals(privilegeFor(actor))) throw new CampusException(403, "Only a Super Admin can assign staff roles.");
         String target = normalize(username);
         User old = users.get(target);
         if (old == null) throw new CampusException(404, "Account not found.");
-        if ("superadmin".equals(old.privilege) || "salman".equals(target)) throw new CampusException(403, "The super administrator account is protected.");
-        if (!"user".equals(privilege) && !"admin".equals(privilege) && !"moderator".equals(privilege))
-            throw new CampusException("Choose User, Admin or Moderator.");
+        boolean rootActor = "salman".equals(normalize(actor));
+        if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account is protected.");
+        if ("superadmin".equals(old.privilege) && !rootActor)
+            throw new CampusException(403, "Only the root Super Admin can change another Super Admin's role.");
+        if (!"user".equals(privilege) && !"admin".equals(privilege) && !"moderator".equals(privilege) && !"superadmin".equals(privilege))
+            throw new CampusException("Choose User, Moderator, Admin or Super Admin.");
         users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, privilege, old.suspended));
         onChange.run();
     }
 
-    public synchronized void setSuspended(String username, boolean suspended) throws CampusException {
+    public synchronized void setSuspended(String actor, String username, boolean suspended) throws CampusException {
         String target = normalize(username);
         User old = users.get(target);
         if (old == null) throw new CampusException(404, "Account not found.");
-        if ("superadmin".equals(old.privilege) || "salman".equals(target)) throw new CampusException(403, "The super administrator account is protected.");
+        boolean rootActor = "salman".equals(normalize(actor));
+        if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account is protected.");
+        if ("superadmin".equals(old.privilege) && !rootActor)
+            throw new CampusException(403, "Only the root Super Admin can suspend or restore another Super Admin.");
         users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, old.privilege, suspended));
         if (suspended) sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
         onChange.run();
     }
 
-    public synchronized void deleteAccount(String username) throws CampusException {
+    public synchronized void deleteAccount(String actor, String username) throws CampusException {
         String target = normalize(username);
         User old = users.get(target);
         if (old == null) throw new CampusException(404, "Account not found.");
-        if ("superadmin".equals(old.privilege) || "salman".equals(target)) throw new CampusException(403, "The super administrator account cannot be deleted.");
+        boolean rootActor = "salman".equals(normalize(actor));
+        if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account cannot be deleted.");
+        if ("superadmin".equals(old.privilege) && !rootActor)
+            throw new CampusException(403, "Only the root Super Admin can delete another Super Admin.");
         users.remove(target);
         sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
         attempts.remove(target);
