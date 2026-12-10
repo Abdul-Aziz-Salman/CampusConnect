@@ -2682,7 +2682,7 @@ function homeHtml() {
         var profileMessage=e.target.closest("[data-profile-message]");
         if(profileMessage){state.chatOriginTab=state.tab==="chat"?null:state.tab;state.chatThread="dm:"+profileMessage.getAttribute("data-profile-message");state.chatSection="connections";state.tab="chat";state.chatMobileOpen=true;state.profilePreviewUser=null;render();pcAct("POST","/api/messenger/read",{thread:state.chatThread});return;}
         var section=e.target.closest("[data-chat-section]");
-        if(section){state.chatSection=section.getAttribute("data-chat-section");state.chatMobileOpen=false;state.chatThread=state.chatSection==="public"?"public":null;render();return;}
+        if(section){state.chatSection=section.getAttribute("data-chat-section");state.chatMobileOpen=false;state.chatThread=state.chatSection==="public"?"public":null;render();if(state.chatThread==="public")pcAct("POST","/api/messenger/read",{thread:"public"});return;}
         var pin=e.target.closest("[data-pin-chat]");
         if(pin){var key=pin.getAttribute("data-pin-chat"),pins=state.pinnedChatKeys||[],idx=pins.indexOf(key);if(idx>=0)pins.splice(idx,1);else pins.push(key);state.pinnedChatKeys=pins;try{localStorage.setItem("cc-pinned-"+(pc.me&&pc.me.username||"guest"),JSON.stringify(pins));}catch(err){}render();return;}
         var homeMessage=e.target.closest("[data-open-dm]");
