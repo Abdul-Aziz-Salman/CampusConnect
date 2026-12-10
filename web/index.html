@@ -1048,6 +1048,15 @@
 .profile-link-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.55rem}.profile-link{display:flex;align-items:center;gap:.55rem;min-width:0;padding:.7rem .8rem;border:1px solid var(--border);border-radius:.8rem;background:rgba(145,189,198,.075);color:#dce9eb;text-decoration:none;overflow-wrap:anywhere}.profile-link:hover{background:rgba(145,189,198,.16);border-color:rgba(145,189,198,.4)}.profile-link span{display:grid;place-items:center;flex:0 0 1.5rem;width:1.5rem;height:1.5rem;border-radius:.45rem;background:rgba(145,189,198,.16);font-weight:850}
 @media(prefers-reduced-motion:reduce){.cc-shell,.cc-sidebar,.cc-side-nav button,.cc-main .tab-panel,.cc-main .home-dashboard{transition:none!important;animation:none!important}}
 
+
+/* Visible release marker on authentication screens: identifies the preview build. */
+.auth-update-stamp{display:inline-flex;align-items:center;gap:.58rem;margin:0 0 1.2rem;padding:.48rem .72rem;border:1px solid rgba(143,211,201,.34);border-radius:999px;background:linear-gradient(110deg,rgba(44,112,111,.22),rgba(46,79,110,.22));box-shadow:0 7px 24px rgba(7,17,29,.2),inset 0 1px rgba(255,255,255,.07);color:#e3f3ef}
+.auth-update-mark{display:grid;place-items:center;width:1.65rem;height:1.65rem;border-radius:50%;background:linear-gradient(135deg,#4d9e91,#467a9b);color:#fff;font-size:.9rem;box-shadow:0 3px 10px rgba(48,125,119,.3)}
+.auth-update-copy{display:flex;flex-direction:column;gap:.08rem;line-height:1.1}
+.auth-update-copy strong{font-size:.62rem;letter-spacing:.12em;font-weight:900}
+.auth-update-copy small{font-size:.55rem;letter-spacing:.16em;color:#a9d6d0;font-weight:800}
+@media(max-width:420px){.auth-update-stamp{margin-bottom:1rem}.auth-update-copy strong{font-size:.58rem}}
+
 /* Warm the near-white typography without reducing contrast. */
 .cc-main .home-welcome h1,.cc-main .profile-hero-name,.cc-main .section-head h2,.cc-main .home-section-head h2,.cc-main .group-detail-view h1,.cc-main .group-detail-view h3{color:#edf3f3}
 </style>
@@ -2586,7 +2595,7 @@ function homeHtml() {
         if(presenceView){state.peoplePresenceView=presenceView.getAttribute("data-presence-view");render();return;}
         var openGroup=e.target.closest("[data-open-group]");
         if(openGroup&&!e.target.closest("button,a,input,label")){
-          state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(openGroup.getAttribute("data-open-group"));state.groupManageOpen=false;state.groupMembersExpanded=false;state.groupManageTab="members";render();return;
+          state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(openGroup.getAttribute("data-open-group"));state.groupManageOpen=false;state.groupMembersExpanded=false;state.groupManageTab="members";render();window.scrollTo(0,0);return;
         }
         var el = e.target.closest("[data-pc]");
         if (!el) return;
@@ -2642,7 +2651,7 @@ function homeHtml() {
       function authPageHtml() {
         var registering = pc.mode === "register";
         var roleName = pc.roleChoice === "teacher" ? "Teacher" : "Student";
-        var brand = '<div class="auth-brand"><div class="auth-logo">✦</div><div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div><div style="font-size:.72rem;color:#aab3ca;letter-spacing:.12em;text-transform:uppercase">Your campus. Your community.</div></div></div>';
+        var brand = '<div class="auth-update-stamp" aria-label="Updated by Salman, preview build"><span class="auth-update-mark" aria-hidden="true">✦</span><span class="auth-update-copy"><strong>UPDATED BY SALMAN</strong><small>PREVIEW BUILD</small></span></div><div class="auth-brand"><div class="auth-logo">✦</div><div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div><div style="font-size:.72rem;color:#aab3ca;letter-spacing:.12em;text-transform:uppercase">Your campus. Your community.</div></div></div>';
         if (!pc.roleChoice) {
           return '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card auth-card-wide">'+brand+
             '<p class="hero-kicker" style="color:#9c96ff">WELCOME TO CAMPUSCONNECT</p><h1 class="auth-title">How will you use CampusConnect?</h1><p class="auth-sub">Choose the role that best describes you. We’ll tailor your account and profile experience to match.</p>'+
@@ -2675,7 +2684,7 @@ function homeHtml() {
       }
       function render() {
         var app = document.getElementById("app");
-        if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo">✦</div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
+        if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-update-stamp" aria-label="Updated by Salman, preview build"><span class="auth-update-mark" aria-hidden="true">✦</span><span class="auth-update-copy"><strong>UPDATED BY SALMAN</strong><small>PREVIEW BUILD</small></span></div><div class="auth-brand"><div class="auth-logo">✦</div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
         if (!pc.me && !pc.guest) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
         document.body.classList.remove("auth-mode");
         var h = "";
