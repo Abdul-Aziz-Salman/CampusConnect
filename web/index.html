@@ -2882,7 +2882,7 @@ function homeHtml() {
         if(!staff.length)h+='<p class="t-sub">No staff accounts have been appointed yet.</p>';
         staff.forEach(function(u){
           var avatar=u.avatar?'<img src="'+esc(u.avatar)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid var(--border)">':avatarHtml(u.name||u.username,44);
-          h+='<div style="display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-top:1px solid var(--border)">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub">@'+esc(u.username)+'</div></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
+          h+='<div style="display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-top:1px solid var(--border)">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub"><button type="button" data-profile-preview="'+esc(u.username)+'" style="border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:750;cursor:pointer">@'+esc(u.username)+'</button></div></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
         });
         h+='</section><section class="card" style="padding:1rem;margin-top:1rem"><div class="section-head"><div><h3>Campus posts & groups</h3><p class="t-sub">'+data.posts.length+' active posts</p></div></div>';
         if(!data.posts.length)h+='<p class="t-sub">No posts found.</p>';
