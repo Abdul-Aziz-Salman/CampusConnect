@@ -2406,6 +2406,8 @@ function homeHtml() {
         }
         var attachButton = e.target.closest("[data-attach-chat]");
         if (attachButton) { var picker=document.getElementById("messenger-file"); if(picker){picker.dataset.chatKey=attachButton.getAttribute("data-attach-chat");picker.value="";picker.click();} return; }
+        var downloadButton=e.target.closest("[data-file-download]");
+        if(downloadButton){var fileId=downloadButton.getAttribute("data-file-download");downloadButton.disabled=true;apiCall("GET","/api/files/download/"+encodeURIComponent(fileId)).then(function(result){var a=document.createElement("a");a.href=result.url;a.target="_blank";a.rel="noopener noreferrer";document.body.appendChild(a);a.click();a.remove();}).catch(function(err){alert(err.message||"Download failed.");}).finally(function(){downloadButton.disabled=false;});return;}
         var sendButton = e.target.closest("[data-messenger-send]");
         if (!sendButton) return;
         var key = sendButton.getAttribute("data-messenger-send");
@@ -2604,7 +2606,7 @@ function homeHtml() {
         var h = '<div class="section-head"><div><strong>Group conversation</strong><p class="hero-sub" style="margin:.2rem 0 0">Private chat · only group members can read and send messages.</p></div><span class="online-badge">Members only</span></div>';
         h += '<div class="chip-row" style="margin:.5rem 0 .75rem"><span class="chip">' + p.memberCount + ' members</span>' + p.members.map(function(m){return '<span class="chip">'+esc(m)+'</span>';}).join('') + '</div>';
         h += '<div class="thread-panel group-chat-panel"><div class="msg-scroll group-chat-stream" id="pc-scroll" aria-live="polite">' +
-          (p.messages.length ? p.messages.map(function(m){return bubbleHtml({sender:m.name||"Group member",body:m.body,createdAt:m.time,mine:!!m.mine},false);}).join('') :
+          (p.messages.length ? p.messages.map(function(m){var match=(m.body||"").match(/^\\[\\[cc-file:([0-9a-fA-F-]{36})\\]\\]$/);if(match)return '<div class="cc-chat-message'+(m.mine?' mine':'')+'"><div class="cc-chat-bubble"><strong>'+esc(m.name||"Group member")+'</strong><div class="cc-attachment-card"><span>📎 Shared attachment</span><button type="button" class="btn-ghost" data-file-download="'+esc(match[1])+'">Download</button></div><time>'+pcTime(m.time)+'</time></div></div>';return bubbleHtml({sender:m.name||"Group member",body:m.body,createdAt:m.time,mine:!!m.mine},false);}).join('') :
           '<div class="community-empty"><strong>Your group chat starts here</strong><p>Share an update, ask a question or coordinate your next step.</p></div>') +
           '</div><div class="composer"><div class="composer-row"><input class="input" id="pc-msg" placeholder="Message your group…" maxlength="1000" autocomplete="off" aria-label="Group message" /><button type="button" class="btn-primary" data-pc="send" data-id="'+p.id+'">Send</button></div></div></div>';
         return h;
