@@ -16,7 +16,7 @@ public class Http {
             + "script-src 'self' 'unsafe-inline'; "
             + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
             + "font-src https://fonts.gstatic.com; "
-            + "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; "
+            + "img-src 'self' data:; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; "
             + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
     private Http() {
