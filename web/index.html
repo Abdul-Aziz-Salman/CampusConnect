@@ -1840,11 +1840,12 @@ function homeHtml() {
         var connectedSet = connected.slice();
         var pendingSet = sent.concat(received);
         var availableUsers = accounts.filter(function(u){return connectedSet.indexOf(u.username)<0 && pendingSet.indexOf(u.username)<0 && matches(u);});
+        var incomingUnread=received.filter(function(username){return !notificationIsRead("connection:"+username);}).length;
         var h = '<section class="tab-panel" aria-label="CampusConnect members"><div class="section-head"><div><h2>People</h2><p class="hero-sub" style="margin:.2rem 0 0">Connect with students and start a conversation.</p></div><span class="count">' + accounts.length + ' members</span></div>';
         h += '<input class="input" style="margin-top:.75rem" aria-label="Search students" data-bind="peopleSearch" placeholder="Search name, university, department or skill…" value="' + esc(state.peopleSearch) + '" />';
         h += '<div class="chip-row" style="margin-top:1rem;gap:.5rem">' +
           '<button type="button" class="' + (view==="connected"?"btn-primary":"btn-ghost") + '" data-people-view="connected">Connected (' + connected.length + ')</button>' +
-          '<button type="button" class="' + (view==="available"?"btn-primary":"btn-ghost") + '" data-people-view="available">Available People (' + availableUsers.length + ')</button>' +
+          '<button type="button" class="' + (view==="available"?"btn-primary":"btn-ghost") + '" data-people-view="available">Available People (' + availableUsers.length + (incomingUnread?' · '+incomingUnread+' new':'') + ')</button>' +
           '<button type="button" class="' + (view==="sent"?"btn-primary":"btn-ghost") + '" data-people-view="sent">Sent Requests (' + sent.length + ')</button></div>';
         if (view === "connected" || view === "active") {
           h += '<div class="chip-row" style="margin-top:.75rem"><button type="button" class="'+(state.peoplePresenceView==="all"?"btn-primary":"btn-ghost")+'" data-presence-view="all">All</button><button type="button" class="'+(state.peoplePresenceView==="active"?"btn-primary":"btn-ghost")+'" data-presence-view="active">Active ('+activeConnectedUsers.length+')</button></div>';
@@ -1853,7 +1854,7 @@ function homeHtml() {
         } else if (view === "sent") {
           h += sentUsers.length ? '<div class="grid-cards" style="margin-top:1rem">' + sentUsers.map(function(u){return personCard(u,"sent");}).join('') + '</div>' : '<div class="card-empty" style="margin-top:1rem">You have not sent any connection requests.</div>';
         } else {
-          h += '<div style="margin-top:1rem"><h3 style="margin:0 0 .65rem">Incoming requests</h3>';
+          h += '<div style="margin-top:1rem"><h3 style="margin:0 0 .65rem">Incoming requests'+(incomingUnread?' <span class="nav-badge">'+incomingUnread+'</span>':'')+'</h3>';
           h += incomingUsers.length ? '<div class="grid-cards">' + incomingUsers.map(function(u){return personCard(u,"incoming");}).join('') + '</div>' : '<p class="t-sub">No incoming requests right now.</p>';
           h += '</div><div style="margin-top:1.25rem"><h3 style="margin:0 0 .65rem">Available People</h3>';
           h += availableUsers.length ? '<div class="grid-cards">' + availableUsers.map(function(u){return personCard(u,"available");}).join('') + '</div>' : '<div class="card-empty">No other available students found.</div>';
