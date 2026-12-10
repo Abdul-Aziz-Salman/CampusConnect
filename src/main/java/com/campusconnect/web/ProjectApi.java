@@ -192,7 +192,7 @@ public final class ProjectApi {
             return "{\"turnAvailable\":false,\"iceServers\":[{\"urls\":[\"stun:stun.l.google.com:19302\"]}]}";
         }
         String domain = appDomain.trim().replaceFirst("^https?://", "").replaceAll("/+$", "");
-        if (!domain.matches("[A-Za-z0-9.-]+\\.metered\\.live")) {
+        if (!domain.matches("[A-Za-z0-9_.-]+\\.metered\\.live")) {
             throw new CampusException(500, "Metered TURN app domain configuration is invalid.");
         }
         HttpURLConnection connection = null;
