@@ -364,11 +364,75 @@ public final class ProjectApi {
         } else if (path.equals("/api/messenger/direct/send")) {
             String to = Json.getString(data, "to").toLowerCase(java.util.Locale.ROOT);
             if (to.isEmpty() || to.equals(me) || !accounts.exists(to)) throw new CampusException("Choose a valid student to message.");
+            attachFileFromMessage(body,me,"dm",to);
             directMessages.add(new ChatEntry(me, to, body, System.currentTimeMillis()));
             trimMessages(directMessages);
         } else throw new CampusException(404, "Not found.");
         markDirty();
         return new Result(messengerJson(me), null, false);
+    }
+
+
+    private synchronized Result routeFiles(String method, String path, Map<String,Object> data, String me) throws CampusException {
+        if (me == null) throw new CampusException(401, "Log in first.");
+        if (method.equals("POST") && path.equals("/api/files/upload-url")) {
+            if (!fileStore.isConfigured()) throw new CampusException(503, "File sharing is not configured.");
+            String type=Json.getString(data,"targetType"), target=Json.getString(data,"target");
+            if (!type.equals("dm") && !type.equals("group")) throw new CampusException("Choose a valid chat.");
+            if (type.equals("dm")) {
+                target=target.toLowerCase(java.util.Locale.ROOT);
+                if(target.isEmpty() || target.equals(me) || !accounts.exists(target)) throw new CampusException("That conversation does not exist.");
+            } else {
+                int id; try { id=Integer.parseInt(target); } catch(NumberFormatException e) { throw new CampusException("That group conversation does not exist."); }
+                Project group=find(java.util.Collections.<String,Object>singletonMap("id",id));
+                if(!group.isMember(me)) throw new CampusException(403,"Join this group to share files.");
+                target=String.valueOf(id);
+            }
+            String name=clean(Json.getString(data,"name"),120).replaceAll("[\\\\/\\\\p{Cntrl}]","_");
+            String mime=Json.getString(data,"mime").toLowerCase(java.util.Locale.ROOT);
+            long size=Json.getLong(data,"size",0);
+            if(name.isEmpty() || size<=0 || size>10L*1024*1024) throw new CampusException("Files must be between 1 byte and 10 MB.");
+            if(!java.util.Arrays.asList("image/jpeg","image/png","image/webp","image/gif","application/pdf","text/plain","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","application/vnd.ms-powerpoint","application/vnd.openxmlformats-officedocument.presentationml.presentation").contains(mime))
+                throw new CampusException("This file type is not supported.");
+            FileAttachment f=new FileAttachment(); f.id=UUID.randomUUID().toString(); f.owner=me; f.targetType=type; f.target=target;
+            f.path=me+"/"+f.id; f.name=name; f.mime=mime; f.size=size; f.attached=false;
+            try {
+                String url=fileStore.createUploadUrl(f.path);
+                attachments.put(f.id,f); markDirty();
+                return new Result("{\"id\":"+Json.quote(f.id)+",\"uploadUrl\":"+Json.quote(url)+"}",null,false);
+            } catch(IOException e) { throw new CampusException(503,"Could not prepare the upload. Please try again."); }
+        }
+        if(method.equals("GET") && path.startsWith("/api/files/download/")) {
+            String id=path.substring("/api/files/download/".length());
+            FileAttachment f=attachments.get(id);
+            if(f==null || !f.attached) throw new CampusException(404,"That attachment is unavailable.");
+            boolean allowed=f.owner.equals(me);
+            if(f.targetType.equals("dm")) {
+                if(f.target.equals(me)) for(ChatEntry m:directMessages) if(m.body.equals("[[cc-file:"+id+"]]") && m.to.equals(me)) allowed=true;
+            } else if(f.targetType.equals("group")) {
+                try { allowed=find(java.util.Collections.<String,Object>singletonMap("id",Integer.parseInt(f.target))).isMember(me); }
+                catch(Exception ignored) { allowed=false; }
+            }
+            if(!allowed) throw new CampusException(403,"You don't have access to this attachment.");
+            try { return new Result("{\"url\":"+Json.quote(fileStore.createDownloadUrl(f.path,f.name))+"}",null,false); }
+            catch(IOException e) { throw new CampusException(503,"Could not prepare the download. Please try again."); }
+        }
+        throw new CampusException(404,"Not found.");
+    }
+
+    private void attachFileFromMessage(String body,String sender,String type,String target) throws CampusException {
+        if(body==null || !body.matches("^\\[\\[cc-file:[0-9a-fA-F-]{36}\\]\\]$")) return;
+        String id=body.substring(10,body.length()-2);
+        FileAttachment f=attachments.get(id);
+        if(f==null || f.attached || !f.owner.equals(sender) || !f.targetType.equals(type) || !f.target.equals(target))
+            throw new CampusException(403,"That upload is not valid for this conversation.");
+        f.attached=true;
+    }
+
+    private String attachmentJson(String body) {
+        if(body==null || !body.matches("^\\[\\[cc-file:[0-9a-fA-F-]{36}\\]\\]$")) return "null";
+        FileAttachment f=attachments.get(body.substring(10,body.length()-2));
+        return f==null || !f.attached ? "null" : "{\"id\":"+Json.quote(f.id)+",\"name\":"+Json.quote(f.name)+",\"mime\":"+Json.quote(f.mime)+",\"size\":"+f.size+"}";
     }
 
     private static void trimMessages(List<ChatEntry> items) {
@@ -561,7 +625,9 @@ public final class ProjectApi {
                 if (!chatLimit.allow(me)) {
                     throw new CampusException(429, "You're sending messages too fast. Wait a moment.");
                 }
-                p.post(me, Json.getString(data, "body"));
+                String groupBody=Json.getString(data,"body");
+                attachFileFromMessage(groupBody,me,"group",String.valueOf(p.getId()));
+                p.post(me,groupBody);
                 break;
             }
             default:
