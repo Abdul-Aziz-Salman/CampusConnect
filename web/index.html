@@ -1047,6 +1047,9 @@
 .group-chat-priority .thread-panel{margin-top:.75rem}.group-detail-view>.grid-cards{align-items:start}.group-detail-view>.grid-cards>.card{min-width:0}
 .profile-link-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.55rem}.profile-link{display:flex;align-items:center;gap:.55rem;min-width:0;padding:.7rem .8rem;border:1px solid var(--border);border-radius:.8rem;background:rgba(145,189,198,.075);color:#dce9eb;text-decoration:none;overflow-wrap:anywhere}.profile-link:hover{background:rgba(145,189,198,.16);border-color:rgba(145,189,198,.4)}.profile-link span{display:grid;place-items:center;flex:0 0 1.5rem;width:1.5rem;height:1.5rem;border-radius:.45rem;background:rgba(145,189,198,.16);font-weight:850}
 @media(prefers-reduced-motion:reduce){.cc-shell,.cc-sidebar,.cc-side-nav button,.cc-main .tab-panel,.cc-main .home-dashboard{transition:none!important;animation:none!important}}
+
+/* Warm the near-white typography without reducing contrast. */
+.cc-main .home-welcome h1,.cc-main .profile-hero-name,.cc-main .section-head h2,.cc-main .home-section-head h2,.cc-main .group-detail-view h1,.cc-main .group-detail-view h3{color:#edf3f3}
 </style>
   </head>
   <body>
@@ -2605,7 +2608,7 @@ function homeHtml() {
           }
           case "leave": pc.open = null; pcAct("POST", "/api/projects/leave", { id: id }); break;
           case "delete": pc.open = null; pcAct("POST", "/api/projects/delete", { id: id }); break;
-          case "open": state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;pc.openGroupId=id;state.openGroupId=id;state.tab="discover";render();break;
+          case "open": state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;state.openGroupId=Number(id);state.tab="discover";render();break;
           case "back": state.chatMobileOpen = false; render(); break;
           case "chat-back": if(state.chatOriginTab){state.tab=state.chatOriginTab;state.chatOriginTab=null;} state.chatMobileOpen=false;render();break;
           case "profile-preview-close": state.profilePreviewUser=null;state.profilePreviewDetails=false;render();break;
