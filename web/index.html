@@ -2517,7 +2517,7 @@ function homeHtml() {
           case "notification-open": {
             var notificationKey=el.getAttribute("data-key"),notificationKind=el.getAttribute("data-kind"),notificationId=Number(el.getAttribute("data-id")),notificationUser=el.getAttribute("data-username");
             markNotificationRead(notificationKey);state.notificationsOpen=false;
-            if(notificationKind==="connection"){state.peopleView="available";state.tab="people";loadAdminPanel();}
+            if(notificationKind==="connection"){state.peopleView="available";state.tab="people";if(pc.me&&["superadmin","admin","moderator"].indexOf(pc.me.privilege)>=0)loadAdminPanel();}
             else if(notificationKind==="group-request"){state.groupOriginTab="activity";state.openGroupId=notificationId;state.groupManageOpen=true;state.groupManageTab="requests";state.tab="discover";}
             else if(notificationKind==="dm"){state.chatThread="dm:"+notificationUser;state.chatSection="connections";state.chatMobileOpen=true;state.tab="chat";pcAct("POST","/api/messenger/read",{thread:state.chatThread});}
             else if(notificationKind==="public"){state.chatThread="public";state.chatSection="public";state.chatMobileOpen=true;state.tab="chat";pcAct("POST","/api/messenger/read",{thread:"public"});}
@@ -2558,7 +2558,7 @@ function homeHtml() {
           case "group-members-toggle": state.groupMembersExpanded=!state.groupMembersExpanded; render(); break;
           case "group-manage-toggle": state.groupManageOpen=!state.groupManageOpen; render(); break;
           case "group-manage-tab": { var nextGroupTab=el.getAttribute("data-tab")==="requests"?"requests":"members"; if(state.groupManageOpen&&state.groupManageTab===nextGroupTab)state.groupManageOpen=false;else{state.groupManageOpen=true;state.groupManageTab=nextGroupTab;} render(); break; }
-          case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if(nextTab==="profile")state.profileViewUser=null; if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); if(nextTab==="admin"||nextTab==="people")loadAdminPanel(); break; }
+          case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if(nextTab==="profile")state.profileViewUser=null; if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); if(nextTab==="admin"||(nextTab==="people"&&pc.me&&["superadmin","admin","moderator"].indexOf(pc.me.privilege)>=0))loadAdminPanel(); break; }
           case "toggle-sidebar": { var shell = document.querySelector(".cc-shell"); if (shell && window.matchMedia("(max-width:900px)").matches) shell.classList.toggle("cc-mobile-nav-open"); break; }
           case "toggle-sidebar-desktop": { var desktopShell=document.querySelector(".cc-shell"); if(desktopShell){desktopShell.classList.toggle("cc-sidebar-collapsed");var collapsed=desktopShell.classList.contains("cc-sidebar-collapsed"),toggle=desktopShell.querySelector(".cc-sidebar-collapse");if(toggle){toggle.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");toggle.title=collapsed?"Expand sidebar":"Collapse sidebar";}} break; }
           case "close-mobile-sidebar": { var mobileShell = document.querySelector(".cc-shell"); if (mobileShell) mobileShell.classList.remove("cc-mobile-nav-open"); break; }
@@ -2938,6 +2938,7 @@ function homeHtml() {
         });
       }
       document.addEventListener("click", function (e) {
+        if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("data-notifications-backdrop")){state.notificationsOpen=false;render();return;}
         var el = e.target.closest('[data-action="dismiss-error"]');
         if (el) { state.actionError = ""; render(); }
       });
