@@ -1059,6 +1059,21 @@
 
 /* Warm the near-white typography without reducing contrast. */
 .cc-main .home-welcome h1,.cc-main .profile-hero-name,.cc-main .section-head h2,.cc-main .home-section-head h2,.cc-main .group-detail-view h1,.cc-main .group-detail-view h3{color:#edf3f3}
+
+/* Group chat intentionally shares the public-room message treatment. */
+.group-chat-panel{background:#101a25!important;border:1px solid rgba(151,184,195,.22)!important;border-radius:1rem;overflow:hidden}
+.group-chat-panel .group-chat-stream{height:clamp(260px,48vh,520px);min-height:220px;max-height:none;background:linear-gradient(180deg,#101a25,#111d29)!important;border:0!important;border-radius:0!important;padding:1rem}
+.group-chat-panel .msg-row{display:flex;align-items:flex-end}
+.group-chat-panel .bubble{max-width:min(85%,620px);padding:.7rem .9rem;border-radius:1rem 1rem 1rem .3rem;background:linear-gradient(145deg,#263746,#1e2d3b)!important;border:1px solid rgba(151,184,195,.22);color:#edf4f5!important;box-shadow:0 5px 16px rgba(0,0,0,.16)}
+.group-chat-panel .msg-row.mine .bubble{background:linear-gradient(145deg,#315968,#294b59)!important;border-color:rgba(145,203,204,.38);color:#f0f7f7!important}
+.group-chat-panel .bubble .sender{color:#a9d8d4!important;font-weight:800}
+.group-chat-panel .msg-row.mine .bubble .sender{color:#d5eeee!important}
+.group-chat-panel .bubble .body{color:#edf4f5!important;line-height:1.55;font-size:.92rem}
+.group-chat-panel .bubble .time{color:#c0d0d5!important;opacity:.8}
+.group-chat-panel .composer{background:#121f2c;border-top:1px solid rgba(151,184,195,.18)}
+.group-chat-panel .composer-row .input{background:#1b2b39;color:#f0f5f6;border-color:rgba(151,184,195,.28)}
+.group-chat-panel .composer-row .input::placeholder{color:#aabac1}
+
 </style>
   </head>
   <body>
@@ -1094,6 +1109,7 @@
         chatOriginTab: null,
         profilePreviewUser: null,
         profilePreviewDetails: false,
+        profileViewUser: null,
         profilePreviewFilter: "all",
         profilePhotoSrc: "",
         groupMembersExpanded: false,
@@ -1643,41 +1659,14 @@ function homeHtml() {
         if(!state.profilePreviewUser)return "";
         var u=findAccount(state.profilePreviewUser);if(!u)return "";
         var p=u.profile||{},pic=p.avatar?'<button type="button" data-profile-photo="'+esc(p.avatar)+'" style="border:0;background:none;padding:0"><img src="'+esc(p.avatar)+'" alt="Profile photo" style="width:76px;height:76px;object-fit:cover;border-radius:50%"></button>':'<span class="inbox-avatar" style="width:76px;height:76px;font-size:1.8rem">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
-        var allPosts=(pc.projects||[]).filter(function(x){return x.ownerUsername===u.username||x.owner===u.username||x.owner===u.name||x.ownerName===u.name;});
-        var filter=state.profilePreviewFilter||"all",posts=filter==="all"?allPosts:allPosts.filter(function(x){return x.type===filter;});
-        var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card" role="dialog" aria-modal="true" style="width:min(100%,900px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-profile-preview-close aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(" · ")||"Campus member")+'</p></div></div>';
-        if(!state.profilePreviewDetails){
-          h+='<p style="line-height:1.55">'+esc(p.bio||"No bio added yet.")+'</p>';
-          if(p.role==="teacher"){
-            if(p.designation)h+='<p class="t-sub">'+esc(p.designation)+'</p>';
-            if(p.researchAreas&&p.researchAreas.length)h+='<div class="mini-label">RESEARCH AREAS</div><div class="chip-row">'+p.researchAreas.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';
-            if(p.expertise&&p.expertise.length)h+='<div class="mini-label" style="margin-top:.7rem">EXPERTISE</div><div class="chip-row">'+p.expertise.map(function(x){return chipHtml(x);}).join('')+'</div>';
-          }else{
-            if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>';
-            if(p.interests&&p.interests.length)h+='<div class="mini-label" style="margin-top:.7rem">INTERESTS</div><div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';
-          }
-          var quickLinks=[["⌘","GitHub",p.github],["in","LinkedIn",p.linkedin],["↗","Portfolio",p.portfolio],["f","Facebook",p.facebook],["◎","Instagram",p.instagram],["𝕏","X",p.x],["◉","WhatsApp",p.whatsapp]].filter(function(x){return !!x[2];}); if(p.phone||quickLinks.length){h+='<h3 style="margin:.9rem 0 .55rem">Contact & social</h3><div class="profile-link-grid">';if(p.phone)h+='<a class="profile-link" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'"><span>☎</span>'+esc(p.phone)+'</a>';h+=quickLinks.map(function(x){return '<a class="profile-link" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><span>'+x[0]+'</span>'+x[1]+' ↗</a>';}).join("");h+='</div>';} h+='<div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-action="profile-preview-details">View full profile</button></div>';
-        } else {
-          h+='<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem"><h3>Profile details</h3><p style="line-height:1.6">'+esc(p.bio||"No bio added yet.")+'</p>';
-          [['Account type',p.role==="teacher"?'Teacher':'Student'],['University / institution',p.university||'Not added yet'],['Department / field',p.department||'Not added yet'],[p.role==="teacher"?'Designation':'Study year',p.role==="teacher"?(p.designation||'Not added yet'):(p.year||'Not added yet')],['Looking for',(p.lookingFor||[]).join(" · ")||'Not specified']].forEach(function(row){h+='<p><strong>'+row[0]+':</strong> '+esc(row[1])+'</p>';});
-          if(p.role==="teacher"){
-            h+='<h4>Research areas</h4>'+(p.researchAreas&&p.researchAreas.length?'<div class="chip-row">'+p.researchAreas.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
-            h+='<h4>Areas of expertise</h4>'+(p.expertise&&p.expertise.length?'<div class="chip-row">'+p.expertise.map(function(x){return chipHtml(x);}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
-          }else{
-            h+='<h4>Skills</h4>'+(p.skills&&p.skills.length?'<div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
-            h+='<h4>Interests</h4>'+(p.interests&&p.interests.length?'<div class="chip-row">'+p.interests.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>':'<p class="t-sub">Not added yet.</p>');
-          }
-          var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◎','Instagram',p.instagram],['𝕏','X',p.x],['◉','WhatsApp',p.whatsapp]].filter(function(x){return !!x[2];});
-          h+='<h3 style="margin-top:1.2rem">Contact & social profiles</h3><div class="profile-link-grid">';
-          if(p.phone)h+='<a class="profile-link" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'"><span>☎</span>'+esc(p.phone)+'</a>';
-          h+=links.map(function(x){return '<a class="profile-link" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><span>'+x[0]+'</span>'+x[1]+' ↗</a>';}).join('');
-          h+='</div><h3 style="margin-top:1.4rem">Posts by '+esc(u.name||u.username)+'</h3><p class="t-sub">Public groups and opportunities created by this member</p><div class="chip-row" style="margin:.6rem 0 1rem">';
-          [['all','All'],['study','Study'],['project','Project'],['research','Research'],['club','Club'],['opportunity','Opportunity'],['faculty','Faculty']].forEach(function(x){h+='<button type="button" class="pill-toggle" data-profile-post-filter="'+x[0]+'" aria-pressed="'+(filter===x[0])+'">'+x[1]+'</button>';});
-          h+='</div>';
-          if(posts.length)h+='<div class="grid-cards">'+posts.map(function(x){return '<article class="card" style="padding:1rem"><span class="mini-label">'+esc(x.type||"post")+'</span><h4>'+esc(x.title||"Untitled post")+'</h4><p>'+esc(x.description||"")+'</p><p class="t-sub">'+esc(x.course||"")+'</p></article>';}).join('')+'</div>';
-          else h+='<div class="card-empty" style="padding:1.2rem;text-align:center"><strong>'+(allPosts.length?'No posts match this filter.':'No posts yet.')+'</strong><p class="t-sub">'+(allPosts.length?'Try another category to see more of this member’s activity.':'When this member creates a group or opportunity, it will appear here.')+'</p></div>';
-          h+='<div class="actions-row" style="margin-top:1.2rem"><button type="button" class="btn-ghost" data-action="profile-preview-details">Back to summary</button><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button></div></div>';
-        }
+        var allPosts=(pc.projects||[]).filter(function(x){return x.ownerUsername===u.username;});
+        var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◉','WhatsApp',p.whatsapp],['◎','Instagram',p.instagram],['𝕏','X',p.x]].filter(function(x){return !!x[2];});
+        var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card profile-quick-card" role="dialog" aria-modal="true" aria-label="Member profile preview" style="width:min(100%,680px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-action="profile-preview-close" aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div style="min-width:0"><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(' · ')||"Campus member")+'</p></div></div>';
+        h+='<p style="line-height:1.6;margin:.9rem 0">'+esc(p.bio||"No introduction added yet.")+'</p>';
+        if(p.role==="teacher"){if(p.designation)h+='<p class="t-sub">'+esc(p.designation)+'</p>';if(p.researchAreas&&p.researchAreas.length)h+='<div class="mini-label">RESEARCH AREAS</div><div class="chip-row">'+p.researchAreas.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';}
+        else if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>';
+        if(links.length||p.phone){h+='<h3 style="margin:.9rem 0 .55rem">Contact & social</h3><div class="profile-link-grid">';if(p.phone)h+='<a class="profile-link" href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'"><span>☎</span>'+esc(p.phone)+'</a>';h+=links.map(function(x){return '<a class="profile-link" href="'+esc(x[2])+'" target="_blank" rel="noopener noreferrer"><span>'+x[0]+'</span>'+x[1]+' ↗</a>';}).join('');h+='</div>';}
+        h+='<div class="profile-quick-meta"><span>'+allPosts.length+' groups / posts created</span><span>'+(p.role==="teacher"?"Teacher":"Student")+'</span></div><div class="actions-row" style="margin-top:1rem"><button type="button" class="btn-primary" data-profile-message="'+esc(u.username)+'">Message</button><button type="button" class="btn-ghost" data-action="profile-preview-details">View full profile →</button></div>';
         return h+'</section></div>';
       }
 
@@ -2368,11 +2357,11 @@ function homeHtml() {
         var id = el.getAttribute("data-id");
         switch (action) {
           case "close-group": { var backTab=state.groupOriginTab||"discover", backY=state.groupOriginScroll||0; state.openGroupId=null; state.groupManageOpen=false; state.groupMembersExpanded=false; state.tab=backTab; render(); requestAnimationFrame(function(){window.scrollTo(0,backY);}); break; }
-          case "open-group": state.groupOriginTab=state.tab; state.groupOriginScroll=window.scrollY||0; state.openGroupId=Number(id); state.groupManageOpen=false; state.groupMembersExpanded=false; state.groupManageTab="members"; render(); window.scrollTo(0,0); break;
+          case "open-group": state.groupOriginTab=state.tab; state.groupOriginScroll=window.scrollY||0; state.openGroupId=Number(id); state.groupManageOpen=false; state.groupMembersExpanded=false; state.groupManageTab="members"; state.tab="discover"; render(); window.scrollTo(0,0); break;
           case "group-members-toggle": state.groupMembersExpanded=!state.groupMembersExpanded; render(); break;
           case "group-manage-toggle": state.groupManageOpen=!state.groupManageOpen; render(); break;
           case "group-manage-tab": state.groupManageTab=el.getAttribute("data-tab")==="requests"?"requests":"members"; render(); break;
-          case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); break; }
+          case "goto": { var navShell = document.querySelector(".cc-shell"); if (navShell) navShell.classList.remove("cc-mobile-nav-open"); var nextTab = el.getAttribute("data-tab"); if(nextTab==="profile")state.profileViewUser=null; if (nextTab !== state.tab) state.navTransition = true; state.tab = nextTab; render(); window.scrollTo(0, 0); break; }
           case "toggle-sidebar": { var shell = document.querySelector(".cc-shell"); if (shell && window.matchMedia("(max-width:900px)").matches) shell.classList.toggle("cc-mobile-nav-open"); break; }
           case "toggle-sidebar-desktop": { var desktopShell=document.querySelector(".cc-shell"); if(desktopShell){desktopShell.classList.toggle("cc-sidebar-collapsed");var collapsed=desktopShell.classList.contains("cc-sidebar-collapsed"),toggle=desktopShell.querySelector(".cc-sidebar-collapse");if(toggle){toggle.setAttribute("aria-label",collapsed?"Expand sidebar":"Collapse sidebar");toggle.title=collapsed?"Expand sidebar":"Collapse sidebar";}} break; }
           case "close-mobile-sidebar": { var mobileShell = document.querySelector(".cc-shell"); if (mobileShell) mobileShell.classList.remove("cc-mobile-nav-open"); break; }
@@ -2508,15 +2497,12 @@ function homeHtml() {
       function pcTime(t) { return new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
       function pcFind(id) { return pc.projects.filter(function (p) { return p.id === id; })[0]; }
       function pcRoom(p, inlineMode) {
-        var h = '<div class="section-head"><div><strong>Private team chat</strong><p class="hero-sub" style="margin:.2rem 0 0">Only members of this post can read and send messages.</p></div></div>';
-        h += '<div class="chip-row" style="margin:.5rem 0 .75rem"><span class="chip">' + p.memberCount + ' members</span>' +
-          p.members.map(function (m) { return '<span class="chip">' + esc(m) + '</span>'; }).join('') + '</div>';
-        h += '<div class="thread-panel"><div class="msg-scroll" id="pc-scroll">' + (p.messages.length ? p.messages.map(function (m) {
-          return '<div class="msg-row' + (m.mine ? ' mine' : '') + '"><div class="bubble">' + (m.mine ? '' : '<p class="sender">' + esc(m.name) + '</p>') +
-            '<p class="body">' + esc(m.body) + '</p><p class="time">' + pcTime(m.time) + '</p></div></div>';
-        }).join('') : '<p class="hero-sub" style="padding:1rem">No messages yet. Say hello to your team!</p>') + '</div>' +
-          '<div class="composer"><div class="composer-row"><input class="input" id="pc-msg" placeholder="Message this post team…" maxlength="1000" autocomplete="off" />' +
-          '<button class="btn-primary" data-pc="send" data-id="' + p.id + '">Send</button></div></div></div>';
+        var h = '<div class="section-head"><div><strong>Group conversation</strong><p class="hero-sub" style="margin:.2rem 0 0">Private chat · only group members can read and send messages.</p></div><span class="online-badge">Members only</span></div>';
+        h += '<div class="chip-row" style="margin:.5rem 0 .75rem"><span class="chip">' + p.memberCount + ' members</span>' + p.members.map(function(m){return '<span class="chip">'+esc(m)+'</span>';}).join('') + '</div>';
+        h += '<div class="thread-panel group-chat-panel"><div class="msg-scroll group-chat-stream" id="pc-scroll" aria-live="polite">' +
+          (p.messages.length ? p.messages.map(function(m){return bubbleHtml({sender:m.name||"Group member",body:m.body,createdAt:m.time,mine:!!m.mine},false);}).join('') :
+          '<div class="community-empty"><strong>Your group chat starts here</strong><p>Share an update, ask a question or coordinate your next step.</p></div>') +
+          '</div><div class="composer"><div class="composer-row"><input class="input" id="pc-msg" placeholder="Message your group…" maxlength="1000" autocomplete="off" aria-label="Group message" /><button type="button" class="btn-primary" data-pc="send" data-id="'+p.id+'">Send</button></div></div></div>';
         return h;
       }
 
@@ -2621,7 +2607,8 @@ function homeHtml() {
           case "back": state.chatMobileOpen = false; render(); break;
           case "chat-back": if(state.chatOriginTab){state.tab=state.chatOriginTab;state.chatOriginTab=null;} state.chatMobileOpen=false;render();break;
           case "profile-preview-close": state.profilePreviewUser=null;state.profilePreviewDetails=false;render();break;
-          case "profile-preview-details": state.profilePreviewDetails=!state.profilePreviewDetails;render();break;
+          case "profile-preview-details": state.profileViewUser=state.profilePreviewUser;state.profilePreviewUser=null;state.profilePreviewDetails=false;state.tab="profile";render();window.scrollTo(0,0);break;
+          case "profile-view-back": state.profileViewUser=null;state.tab="profile";render();window.scrollTo(0,0);break;
           case "profile-photo-close": state.profilePhotoSrc="";render();break;
           case "save": {
             var currentlySaved = (pc.savedPostIds || []).indexOf(id) >= 0;
