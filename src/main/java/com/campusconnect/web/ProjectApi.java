@@ -178,7 +178,20 @@ public final class ProjectApi {
         Set<String> outgoing = connectionRequests.computeIfAbsent(me, k -> new HashSet<>());
         Set<String> incomingFromOther = connectionRequests.computeIfAbsent(other, k -> new HashSet<>());
 
-        if (path.equals("/api/connections/request") || (path.equals("/api/connections/toggle") && Boolean.TRUE.equals(data.get("connect")))) {
+        if (path.equals("/api/connections/toggle")) {
+            // Legacy toggle endpoint is an immediate mutual connection action.
+            if (Boolean.TRUE.equals(data.get("connect"))) {
+                mine.add(other);
+                theirs.add(me);
+                outgoing.remove(other);
+                incomingFromOther.remove(me);
+            } else {
+                mine.remove(other);
+                theirs.remove(me);
+                outgoing.remove(other);
+                incomingFromOther.remove(me);
+            }
+        } else if (path.equals("/api/connections/request")) {
             if (mine.contains(other)) throw new CampusException("You are already connected.");
             if (outgoing.contains(other)) throw new CampusException("Connection request already sent.");
             outgoing.add(other);
