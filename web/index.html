@@ -2514,6 +2514,19 @@ function homeHtml() {
         if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("data-profile-photo-overlay")){state.profilePhotoSrc="";render();return;}
         var profileClose=e.target.closest("[data-profile-preview-close]");
         if(profileClose){state.profilePreviewUser=null;state.profilePreviewDetails=false;render();return;}
+        var fullProfile=e.target.closest('[data-action="profile-preview-details"]');
+        if(fullProfile){
+          var targetUsername=state.profilePreviewUser;
+          if(!targetUsername)return;
+          state.profileViewUser=targetUsername;
+          state.profilePreviewUser=null;
+          state.profilePreviewDetails=false;
+          state.profilePreviewFilter="all";
+          state.tab="profile";
+          render();
+          window.scrollTo(0,0);
+          return;
+        }
         var postFilter=e.target.closest("[data-profile-post-filter]");
         if(postFilter){state.profilePreviewFilter=postFilter.getAttribute("data-profile-post-filter");render();return;}
         var photo=e.target.closest("[data-profile-photo]");
