@@ -384,7 +384,7 @@ public final class ProjectApi {
                 if(target.isEmpty() || target.equals(me) || !accounts.exists(target)) throw new CampusException("That conversation does not exist.");
             } else {
                 int id; try { id=Integer.parseInt(target); } catch(NumberFormatException e) { throw new CampusException("That group conversation does not exist."); }
-                Project group=find(java.util.Collections.<String,Object>singletonMap("id",id));
+                Project group=find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(id)));
                 if(!group.isMember(me)) throw new CampusException(403,"Join this group to share files.");
                 target=String.valueOf(id);
             }
@@ -410,7 +410,7 @@ public final class ProjectApi {
             if(f.targetType.equals("dm")) {
                 if(f.target.equals(me)) for(ChatEntry m:directMessages) if(m.body.equals("[[cc-file:"+id+"]]") && m.to.equals(me)) allowed=true;
             } else if(f.targetType.equals("group")) {
-                try { allowed=find(java.util.Collections.<String,Object>singletonMap("id",Integer.parseInt(f.target))).isMember(me); }
+                try { allowed=find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(Integer.parseInt(f.target)))).isMember(me); }
                 catch(Exception ignored) { allowed=false; }
             }
             if(!allowed) throw new CampusException(403,"You don't have access to this attachment.");
