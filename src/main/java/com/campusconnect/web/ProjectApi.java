@@ -103,7 +103,7 @@ public final class ProjectApi {
     }
 
     public static boolean handles(String path) {
-        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/") || path.startsWith("/api/files/");
+        return path.startsWith("/api/auth/") || path.equals("/api/projects") || path.startsWith("/api/projects/") || path.equals("/api/messenger") || path.startsWith("/api/messenger/") || path.equals("/api/profile") || path.equals("/api/presence") || path.equals("/api/connections") || path.startsWith("/api/connections/") || path.startsWith("/api/files/") || path.startsWith("/api/admin/");
     }
 
     /** True only when the supplied session token belongs to a logged-in account. */
@@ -164,6 +164,7 @@ public final class ProjectApi {
             accounts.changePassword(me, token, rawString(data,"oldPassword"), rawString(data,"newPassword"));
             return new Result(stateJson(me), null, false);
         }
+        if (path.startsWith("/api/admin/")) return routeAdmin(method,path,data,me);
         if (path.startsWith("/api/files/")) return routeFiles(method,path,data,me);
         if (path.equals("/api/profile")) return routeProfile(method, data, me);
         if (path.equals("/api/connections") || path.startsWith("/api/connections/")) return routeConnections(method,path,data,me);
@@ -372,6 +373,76 @@ public final class ProjectApi {
         return new Result(messengerJson(me), null, false);
     }
 
+
+    private synchronized Result routeAdmin(String method, String path, Map<String,Object> data, String me) throws CampusException {
+        if (me == null) throw new CampusException(401, "Log in first.");
+        String actor = accounts.privilegeFor(me);
+        if (!actor.equals("superadmin") && !actor.equals("admin") && !actor.equals("moderator"))
+            throw new CampusException(403, "You do not have access to the moderation panel.");
+        if (method.equals("GET") && path.equals("/api/admin/overview"))
+            return new Result(adminOverviewJson(), null, false);
+        if (!method.equals("POST")) throw new CampusException(404, "Not found.");
+
+        String target = rawString(data,"username").trim().toLowerCase(java.util.Locale.ROOT);
+        if (path.equals("/api/admin/role")) {
+            if (!actor.equals("superadmin")) throw new CampusException(403, "Only the super administrator can appoint staff.");
+            accounts.setPrivilege(me,target,rawString(data,"privilege"));
+        } else if (path.equals("/api/admin/suspend") || path.equals("/api/admin/restore")) {
+            if (!actor.equals("superadmin") && !actor.equals("admin"))
+                throw new CampusException(403, "Moderators cannot suspend accounts.");
+            String targetPrivilege=accounts.privilegeFor(target);
+            if (actor.equals("admin") && !targetPrivilege.equals("user"))
+                throw new CampusException(403, "Admins can only suspend regular accounts.");
+            accounts.setSuspended(target,path.equals("/api/admin/suspend"));
+        } else if (path.equals("/api/admin/delete-user")) {
+            if (!actor.equals("superadmin")) throw new CampusException(403, "Only the super administrator can delete accounts.");
+            if (target.equals(me)) throw new CampusException("You cannot delete your own super administrator account.");
+            accounts.deleteAccount(target);
+            profiles.remove(target); savedPosts.remove(target); connections.remove(target); connectionRequests.remove(target); lastSeen.remove(target);
+            for (Set<String> values : connections.values()) values.remove(target);
+            for (Set<String> values : connectionRequests.values()) values.remove(target);
+            directMessages.removeIf(m -> m.from.equals(target) || m.to.equals(target));
+            publicMessages.removeIf(m -> m.from.equals(target));
+            projects.removeIf(p -> p.isOwner(target));
+            for (Project p : projects) p.removeUser(target);
+            readTimes.keySet().removeIf(k -> k.startsWith(target+":") || k.contains(":dm:"+target));
+            attachments.values().removeIf(f -> f.owner.equals(target) || (f.targetType.equals("dm") && f.target.equals(target)));
+        } else if (path.equals("/api/admin/delete-post")) {
+            int id;
+            try { id = Integer.parseInt(rawString(data,"id")); }
+            catch (NumberFormatException e) { throw new CampusException("Choose a valid post."); }
+            Project post=find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(id)));
+            projects.remove(post);
+            attachments.values().removeIf(f -> f.targetType.equals("group") && f.target.equals(String.valueOf(id)));
+        } else {
+            throw new CampusException(404, "Unknown moderation action.");
+        }
+        markDirty();
+        return new Result(adminOverviewJson(), null, false);
+    }
+
+    private String adminOverviewJson() {
+        StringBuilder b=new StringBuilder("{\"users\":[");
+        List<Map<String,Object>> users=accounts.adminAccounts();
+        for(int i=0;i<users.size();i++) {
+            if(i>0)b.append(',');
+            Map<String,Object> u=users.get(i);
+            String username=String.valueOf(u.get("username"));
+            b.append("{\"username\":").append(Json.quote(username))
+             .append(",\"name\":").append(Json.quote(String.valueOf(u.get("name"))))
+             .append(",\"role\":").append(Json.quote(String.valueOf(u.get("role"))))
+             .append(",\"privilege\":").append(Json.quote(String.valueOf(u.get("privilege"))))
+             .append(",\"suspended\":").append(Boolean.TRUE.equals(u.get("suspended"))).append('}');
+        }
+        b.append("],\"posts\":[");
+        for(int i=0;i<projects.size();i++) {
+            if(i>0)b.append(',');
+            Project p=projects.get(i);
+            b.append("{\"id\":").append(p.getId()).append(",\"title\":").append(Json.quote(p.getTitle()))
+             .append(",\"owner\":").append(Json.quote(p.getOwner())).append('}');
+        }
+        return b.append("]}").toString();
+    }
 
     private synchronized Result routeFiles(String method, String path, Map<String,Object> data, String me) throws CampusException {
         if (me == null) throw new CampusException(401, "Log in first.");
@@ -654,7 +725,9 @@ public final class ProjectApi {
         } else {
             sb.append("{\"username\":").append(Json.quote(me))
                     .append(",\"name\":").append(Json.quote(publicName(me)))
-                    .append(",\"role\":").append(Json.quote(accounts.roleFor(me))).append('}');
+                    .append(",\"role\":").append(Json.quote(accounts.roleFor(me)))
+                    .append(",\"privilege\":").append(Json.quote(accounts.privilegeFor(me)))
+                    .append(",\"suspended\":").append(accounts.isSuspended(me)).append('}');
         }
         sb.append(",\"projects\":[");
         for (int i = 0; i < projects.size(); i++) {
