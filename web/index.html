@@ -2866,21 +2866,14 @@ function homeHtml() {
           .catch(function(err){state.actionError=err.message||"Could not load the moderation panel.";render();});
       }
       function adminHtml() {
-        var data=state.adminData||{users:[],posts:[]}, level=(pc.me&&pc.me.privilege)||"user";
-        var h='<section class="tab-panel admin-panel"><header class="section-head"><div><p class="hero-kicker">CAMPUSCONNECT CONTROL</p><h2>Staff & moderation</h2><p class="hero-sub">Manage accounts, staff access and campus content.</p></div><button type="button" class="btn-ghost" data-action="admin-refresh">Refresh</button></header>';
-        h+='<section class="card" style="padding:1rem;margin-top:1rem"><div class="section-head"><div><h3>Accounts</h3><p class="t-sub">'+data.users.length+' registered accounts</p></div></div>';
-        if(!data.users.length)h+='<p class="t-sub">No accounts found.</p>';
-        data.users.forEach(function(u){
-          var protectedUser=u.privilege==="superadmin"||u.username==="salman";
-          var personAvatar=u.avatar?'<img src="'+esc(u.avatar)+'" alt="'+esc(u.name)+'" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--border)">':avatarHtml(u.name||u.username,48);
-          h+='<div class="admin-user-row" style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;padding:.85rem 0;border-top:1px solid var(--border)">'+personAvatar+'<div style="min-width:150px;flex:1"><strong>'+esc(u.name)+'</strong><div class="t-sub">Full account ID: <button type="button" data-profile-preview="'+esc(u.username)+'" style="border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer">@'+esc(u.username)+'</button></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
-          if(level==="superadmin"&&!protectedUser){
-            h+='<select class="input" style="max-width:150px" data-admin-role="'+esc(u.username)+'"><option value="user"'+(u.privilege==="user"?' selected':'')+'>User</option><option value="moderator"'+(u.privilege==="moderator"?' selected':'')+'>Moderator</option><option value="admin"'+(u.privilege==="admin"?' selected':'')+'>Admin</option></select><button class="btn-ghost" data-action="admin-set-role" data-username="'+esc(u.username)+'">Save role</button>';
-          }
-          if((level==="superadmin"||level==="admin")&&!protectedUser&&(level==="superadmin"||u.privilege==="user"))
-            h+='<button class="btn-ghost" data-action="'+(u.suspended?'admin-restore':'admin-suspend')+'" data-username="'+esc(u.username)+'">'+(u.suspended?'Restore':'Suspend')+'</button>';
-          if(level==="superadmin"&&!protectedUser)h+='<button class="btn-danger" data-action="admin-delete-user" data-username="'+esc(u.username)+'">Delete account</button>';
-          h+='</div>';
+        var data=state.adminData||{users:[],posts:[]};
+        var staff=data.users.filter(function(u){return u.privilege!=="user";});
+        var h='<section class="tab-panel admin-panel"><header class="section-head"><div><p class="hero-kicker">CAMPUSCONNECT CONTROL</p><h2>Staff & moderation</h2><p class="hero-sub">Staff overview and campus content moderation.</p></div><button type="button" class="btn-ghost" data-action="admin-refresh">Refresh</button></header>';
+        h+='<section class="card" style="padding:1rem;margin-top:1rem"><div class="section-head"><div><h3>Staff accounts</h3><p class="t-sub">'+staff.length+' appointed staff accounts · manage individual accounts in People</p></div></div>';
+        if(!staff.length)h+='<p class="t-sub">No staff accounts have been appointed yet.</p>';
+        staff.forEach(function(u){
+          var avatar=u.avatar?'<img src="'+esc(u.avatar)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid var(--border)">':avatarHtml(u.name||u.username,44);
+          h+='<div style="display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-top:1px solid var(--border)">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub">@'+esc(u.username)+'</div></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
         });
         h+='</section><section class="card" style="padding:1rem;margin-top:1rem"><div class="section-head"><div><h3>Campus posts & groups</h3><p class="t-sub">'+data.posts.length+' active posts</p></div></div>';
         if(!data.posts.length)h+='<p class="t-sub">No posts found.</p>';
