@@ -446,6 +446,35 @@ public final class ProjectApi {
         return b.append("]}").toString();
     }
 
+    /** Returns an authenticated attachment as bytes; the browser never receives a Storage URL. */
+    public synchronized Download downloadFile(String id, String sessionToken) throws CampusException {
+        String me=accounts.usernameFor(sessionToken);
+        if(me==null) throw new CampusException(401,"Log in first.");
+        FileAttachment f=attachments.get(id);
+        if(f==null || !f.attached) throw new CampusException(404,"That attachment is unavailable.");
+        boolean allowed=f.owner.equals(me);
+        if(f.targetType.equals("dm")) {
+            if(f.target.equals(me)) for(ChatEntry m:directMessages)
+                if(m.body.equals("[[cc-file:"+id+"]]") && m.to.equals(me)) { allowed=true; break; }
+        } else if(f.targetType.equals("group")) {
+            try { allowed=find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(Integer.parseInt(f.target)))).isMember(me); }
+            catch(Exception ignored) { allowed=false; }
+        }
+        if(!allowed) throw new CampusException(403,"You don't have access to this attachment.");
+        try { return new Download(fileStore.downloadObject(f.path),f.mime,f.name); }
+        catch(IOException e) {
+            System.err.println("CampusConnect file download failed: "+e.getMessage());
+            throw new CampusException(503,"Could not retrieve this file from storage. Please try again.");
+        }
+    }
+
+    public static final class Download {
+        public final byte[] bytes;
+        public final String mime;
+        public final String name;
+        private Download(byte[] bytes,String mime,String name) { this.bytes=bytes; this.mime=mime; this.name=name; }
+    }
+
     /** Receives the authenticated binary body from ApiHandler and streams it to private Storage. */
     public synchronized Result uploadFile(String id, String sessionToken, String mime, byte[] bytes) throws CampusException {
         // ApiHandler passes the session cookie; resolve it here before comparing account ownership.
@@ -491,21 +520,6 @@ public final class ProjectApi {
             f.path=me+"/"+f.id; f.name=name; f.mime=mime; f.size=size; f.attached=false;
             attachments.put(f.id,f); markDirty();
             return new Result("{\"id\":"+Json.quote(f.id)+"}",null,false);
-        }
-        if(method.equals("GET") && path.startsWith("/api/files/download/")) {
-            String id=path.substring("/api/files/download/".length());
-            FileAttachment f=attachments.get(id);
-            if(f==null || !f.attached) throw new CampusException(404,"That attachment is unavailable.");
-            boolean allowed=f.owner.equals(me);
-            if(f.targetType.equals("dm")) {
-                if(f.target.equals(me)) for(ChatEntry m:directMessages) if(m.body.equals("[[cc-file:"+id+"]]") && m.to.equals(me)) allowed=true;
-            } else if(f.targetType.equals("group")) {
-                try { allowed=find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(Integer.parseInt(f.target)))).isMember(me); }
-                catch(Exception ignored) { allowed=false; }
-            }
-            if(!allowed) throw new CampusException(403,"You don't have access to this attachment.");
-            try { return new Result("{\"url\":"+Json.quote(fileStore.createDownloadUrl(f.path,f.name))+"}",null,false); }
-            catch(IOException e) { throw new CampusException(503,"Could not prepare the download. Please try again."); }
         }
         throw new CampusException(404,"Not found.");
     }
