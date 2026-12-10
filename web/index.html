@@ -1197,8 +1197,14 @@
           options.body = JSON.stringify(body || {});
         }
         return fetch(path, options).then(function (res) {
-          return res.json().then(function (data) {
-            if (!res.ok) throw new Error(data && data.error ? data.error : "Something went wrong.");
+          return res.text().then(function (raw) {
+            var data;
+            try { data = raw ? JSON.parse(raw) : {}; }
+            catch (parseError) {
+              var preview = String(raw || "").replace(/\s+/g, " ").slice(0, 160);
+              throw new Error("Server returned an invalid response for " + path + " (HTTP " + res.status + "). " + (preview ? "Response: " + preview : "The response was empty."));
+            }
+            if (!res.ok) throw new Error(data && data.error ? data.error : "Request failed (HTTP " + res.status + ").");
             return data;
           });
         });
@@ -1817,7 +1823,7 @@ function homeHtml() {
             management+='<div style="margin-top:.7rem;border-top:1px solid var(--border);padding-top:.65rem"><button type="button" class="btn-ghost" data-action="people-manage-toggle" data-username="'+esc(u.username)+'">'+(state.peopleManageUser===u.username?'Close account controls':'Manage account')+'</button>';
             if(state.peopleManageUser===u.username){
               management+='<div class="card" style="margin-top:.65rem;padding:.8rem"><div class="t-sub" style="margin-bottom:.55rem">Status: <strong>'+esc(privilege)+(meta.suspended?' · suspended':' · active')+'</strong></div>';
-              if(level==="superadmin")management+='<label class="mini-label" for="people-role-'+esc(u.username)+'">STAFF ROLE</label><div class="actions-row" style="margin:.35rem 0 .65rem"><select class="input" id="people-role-'+esc(u.username)+'" style="max-width:170px" data-admin-role="'+esc(u.username)+'"><option value="user"'+(privilege==="user"?' selected':'')+'>Regular user</option><option value="moderator"'+(privilege==="moderator"?' selected':'')+'>Moderator</option><option value="admin"'+(privilege==="admin"?' selected':'')+'>Admin</option><option value="superadmin"'+(privilege==="superadmin"?' selected':'')+'>Super Admin</option></select><button type="button" class="btn-primary" data-action="admin-set-role" data-username="'+esc(u.username)+'">Save role</button></div>';
+              if(level==="superadmin")management+='<label class="mini-label" for="people-role-'+esc(u.username)+'">STAFF ROLE</label><div class="actions-row" style="margin:.35rem 0 .65rem"><select class="input" id="people-role-'+esc(u.username)+'" style="max-width:170px" data-admin-role="'+esc(u.username)+'"><option value="user"'+(privilege==="user"?' selected':'')+'>Regular user</option><option value="moderator"'+(privilege==="moderator"?' selected':'')+'>Moderator</option><option value="admin"'+(privilege==="admin"?' selected':'')+'>Admin</option>'+(isRoot?'<option value="superadmin"'+(privilege==="superadmin"?' selected':'')+'>Super Admin</option>':'')+'</select><button type="button" class="btn-primary" data-action="admin-set-role" data-username="'+esc(u.username)+'">Save role</button></div>';
               management+='<div class="actions-row"><button type="button" class="btn-ghost" data-action="'+(meta.suspended?'admin-restore':'admin-suspend')+'" data-username="'+esc(u.username)+'">'+(meta.suspended?'Restore account':'Suspend account')+'</button>'+(level==="superadmin"?'<button type="button" class="btn-danger" data-action="admin-delete-user" data-username="'+esc(u.username)+'">Delete account</button>':'')+'</div></div>';
             }
             management+='</div>';
@@ -2889,7 +2895,12 @@ function homeHtml() {
         if(!staff.length)h+='<p class="t-sub">No staff accounts have been appointed yet.</p>';
         staff.forEach(function(u){
           var avatar=u.avatar?'<img src="'+esc(u.avatar)+'" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid var(--border)">':avatarHtml(u.name||u.username,44);
-          h+='<div style="display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-top:1px solid var(--border)">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub"><button type="button" data-profile-preview="'+esc(u.username)+'" style="border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:750;cursor:pointer">@'+esc(u.username)+'</button></div></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span></div>';
+          var isMe=!!(pc.me&&pc.me.username===u.username), isRoot=!!(pc.me&&pc.me.username==="salman"), canEdit=!isMe&&pc.me&&pc.me.privilege==="superadmin"&&(u.privilege!=="superadmin"||isRoot);
+          h+='<div style="display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-top:1px solid var(--border);flex-wrap:wrap">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub"><button type="button" data-profile-preview="'+esc(u.username)+'" style="border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:750;cursor:pointer">@'+esc(u.username)+'</button></div></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':'')+'</span>';
+          if(canEdit){
+            h+='<div style="display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;width:100%;padding-left:calc(44px + .75rem)"><select class="input" style="max-width:170px" data-admin-role="'+esc(u.username)+'"><option value="user"'+(u.privilege==="user"?' selected':'')+'>Regular user</option><option value="moderator"'+(u.privilege==="moderator"?' selected':'')+'>Moderator</option><option value="admin"'+(u.privilege==="admin"?' selected':'')+'>Admin</option>'+(isRoot?'<option value="superadmin"'+(u.privilege==="superadmin"?' selected':'')+'>Super Admin</option>':'')+'</select><button type="button" class="btn-primary" data-action="admin-set-role" data-username="'+esc(u.username)+'">Save role</button><button type="button" class="btn-ghost" data-action="'+(u.suspended?'admin-restore':'admin-suspend')+'" data-username="'+esc(u.username)+'">'+(u.suspended?'Restore':'Suspend')+'</button><button type="button" class="btn-danger" data-action="admin-delete-user" data-username="'+esc(u.username)+'">Delete</button></div>';
+          }
+          h+='</div>';
         });
         h+='</section><section class="card" style="padding:1rem;margin-top:1rem"><div class="section-head"><div><h3>Campus posts & groups</h3><p class="t-sub">'+data.posts.length+' active posts</p></div></div>';
         if(!data.posts.length)h+='<p class="t-sub">No posts found.</p>';
