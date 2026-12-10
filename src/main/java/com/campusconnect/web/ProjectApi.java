@@ -452,13 +452,18 @@ public final class ProjectApi {
         if(me==null) throw new CampusException(401,"Log in first.");
         FileAttachment f=attachments.get(id);
         if(f==null || !f.attached) throw new CampusException(404,"That attachment is unavailable.");
-        boolean allowed=f.owner.equals(me);
+        boolean allowed=f.owner.equalsIgnoreCase(me);
         if(f.targetType.equals("dm")) {
-            if(f.target.equals(me)) for(ChatEntry m:directMessages)
-                if(m.body.equals("[[cc-file:"+id+"]]") && m.to.equals(me)) { allowed=true; break; }
+            // Either participant in the exact direct-message conversation may download it.
+            for(ChatEntry m:directMessages) {
+                if(!m.body.equals("[[cc-file:"+id+"]]")) continue;
+                boolean sender=m.from.equalsIgnoreCase(me) && m.to.equalsIgnoreCase(f.target);
+                boolean recipient=m.to.equalsIgnoreCase(me) && m.from.equalsIgnoreCase(f.owner);
+                if(sender || recipient) { allowed=true; break; }
+            }
         } else if(f.targetType.equals("group")) {
-            try { allowed=find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(Integer.parseInt(f.target)))).isMember(me); }
-            catch(Exception ignored) { allowed=false; }
+            try { allowed=allowed || find(java.util.Collections.<String,Object>singletonMap("id",Double.valueOf(Integer.parseInt(f.target)))).isMember(me); }
+            catch(Exception ignored) { /* uploader access remains valid */ }
         }
         if(!allowed) throw new CampusException(403,"You don't have access to this attachment.");
         try { return new Download(fileStore.downloadObject(f.path),f.mime,f.name); }
