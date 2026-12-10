@@ -186,6 +186,17 @@ public final class ProjectApi {
 
     /** Retrieves Metered TURN ICE servers without exposing the credential API key to browsers. */
     private String turnIceServers() throws CampusException {
+        // Optional static ICE server configuration avoids a runtime HTTPS dependency on
+        // the Metered app hostname. Store the complete Metered ICE server array in Render.
+        String configuredIceServers = System.getenv("METERED_ICE_SERVERS_JSON");
+        if (configuredIceServers != null && !configuredIceServers.trim().isEmpty()) {
+            String iceJson = configuredIceServers.trim();
+            if (!iceJson.startsWith("[") || !iceJson.endsWith("]")) {
+                throw new CampusException(500, "Metered ICE server configuration is invalid. Check METERED_ICE_SERVERS_JSON.");
+            }
+            return "{\\"turnAvailable\\":true,\\"iceServers\\":" + iceJson + "}";
+        }
+
         String appDomain = System.getenv("METERED_APP_DOMAIN");
         String apiKey = System.getenv("METERED_TURN_API_KEY");
         if (appDomain == null || appDomain.trim().isEmpty() || apiKey == null || apiKey.trim().isEmpty()) {
