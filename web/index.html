@@ -1629,61 +1629,46 @@ function homeHtml() {
       }
 
       function groupDetailHtml(q) {
-        var owner=findAccount(q.ownerUsername),ownerProfile=owner&&owner.profile||{},ownerAvatar=ownerProfile.avatar?'<button type="button" data-profile-photo="'+esc(ownerProfile.avatar)+'" style="border:0;background:none;padding:0;line-height:0"><img src="'+esc(ownerProfile.avatar)+'" alt="Group creator" style="width:58px;height:58px;border-radius:50%;object-fit:cover"></button>':'<span class="inbox-avatar" style="width:58px;height:58px;flex-basis:58px;font-size:1.3rem">'+esc((q.owner||"G").slice(0,1).toUpperCase())+'</span>';
-        var members=q.memberUsernames||[],ownerMode=!!q.isOwner,memberMode=!!(q.isMember||q.isOwner);
+        var owner=findAccount(q.ownerUsername),ownerProfile=owner&&owner.profile||{};
+        var ownerAvatar=ownerProfile.avatar?'<button type="button" data-profile-photo="'+esc(ownerProfile.avatar)+'" style="border:0;background:none;padding:0;line-height:0"><img src="'+esc(ownerProfile.avatar)+'" alt="Group creator" style="width:58px;height:58px;border-radius:50%;object-fit:cover"></button>':'<span class="inbox-avatar" style="width:58px;height:58px;flex-basis:58px;font-size:1.3rem">'+esc((q.owner||"G").slice(0,1).toUpperCase())+'</span>';
+        var members=q.memberUsernames||[],ownerMode=!!q.isOwner,memberMode=!!(q.isMember||q.isOwner),reqs=q.pendingRequests||[];
         var backLabel=state.groupOriginTab==="chat"?"Chat":state.groupOriginTab==="activity"?"Activity":state.groupOriginTab==="profile"?"Profile":state.groupOriginTab==="people"?"People":"Discover";
         var h='<section class="tab-panel group-detail-view"><button type="button" class="btn-ghost" data-action="close-group">← Back to '+backLabel+'</button>';
         h+='<div class="card" style="margin-top:1rem;padding:clamp(1rem,3vw,1.7rem);border-radius:20px;background:linear-gradient(135deg,rgba(99,102,241,.13),rgba(20,184,166,.08))"><p class="hero-kicker">CAMPUS GROUP · '+esc((q.type||"group").toUpperCase())+'</p><h1 style="margin:.35rem 0 .5rem;font-size:clamp(1.6rem,4vw,2.2rem)">'+esc(q.title)+'</h1><p class="hero-sub">'+esc(q.description||"A shared space to connect, collaborate and make progress together.")+'</p><div style="display:flex;align-items:center;gap:.8rem;margin-top:1.2rem">'+ownerAvatar+'<div><span class="mini-label">GROUP CREATOR</span><div><button type="button" data-profile-preview="'+esc(q.ownerUsername||"")+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:850;font-size:1rem">'+esc(q.owner||"Campus member")+'</button></div><span class="t-sub">Created '+fmtDate(q.createdAt)+'</span></div><span class="count" style="margin-left:auto">'+q.memberCount+' members</span></div></div>';
-        if(memberMode)h+='<section class="card group-chat-priority" style="margin-top:1rem;padding:1.2rem">'+pcRoom(q,true)+'</section>';else h+='<div class="card" style="margin-top:1rem;padding:1rem"><p class="t-sub">Join this group to access its private chat.</p></div>';
-        h+='<div class="grid-cards" style="margin-top:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))"><section class="card" style="padding:1.2rem"><div class="section-head"><div><h3>About this group</h3><p class="t-sub">What this space is for</p></div><span class="post-type-label">'+esc(q.type||"Group")+'</span></div>';
+        if(memberMode){
+          h+='<section class="card" style="margin-top:1rem;padding:1rem"><div class="actions-row" style="gap:.6rem;flex-wrap:wrap"><button type="button" class="'+(state.groupManageOpen&&state.groupManageTab==="members"?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="members">Members ('+members.length+')</button>';
+          if(ownerMode)h+='<button type="button" class="'+(state.groupManageOpen&&state.groupManageTab==="requests"?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="requests">Requests'+(reqs.length?' <span class="nav-badge">'+reqs.length+'</span>':'')+' ('+reqs.length+')</button>';
+          h+='</div>';
+          if(state.groupManageOpen){
+            if(state.groupManageTab==="requests"&&ownerMode){
+              h+='<div style="margin-top:.75rem"><h3>Pending join requests</h3>';
+              if(reqs.length)reqs.forEach(function(r){
+                var ru=findAccount(r.username),rp=ru&&ru.profile||{},rn=ru&&ru.name||r.name||r.username;
+                h+='<div class="member-row" style="padding:.7rem 0;border-top:1px solid var(--border)">'+(rp.avatar?'<img src="'+esc(rp.avatar)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc(rn.slice(0,1).toUpperCase())+'</span>')+'<div style="min-width:0;flex:1"><button type="button" data-profile-preview="'+esc(r.username)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:750">'+esc(rn)+'</button><p class="t-sub">@'+esc(r.username)+'</p></div><div class="actions-row"><button type="button" class="btn-primary" data-pc="approve" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Accept</button><button type="button" class="btn-ghost" data-pc="reject" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Decline</button></div></div>';
+              });else h+='<p class="t-sub">No pending requests. This section will show new requests here.</p>';
+              h+='</div>';
+            }else{
+              h+='<div style="margin-top:.75rem"><h3>Group members</h3>';
+              if(members.length)members.forEach(function(username){
+                var u=findAccount(username),p=u&&u.profile||{},name=u&&u.name||username;
+                h+='<div class="member-row" style="padding:.65rem 0;border-top:1px solid var(--border)">'+(p.avatar?'<img src="'+esc(p.avatar)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc(name.slice(0,1).toUpperCase())+'</span>')+'<div style="min-width:0;flex:1"><button type="button" data-profile-preview="'+esc(username)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:750">'+esc(name)+'</button><p class="t-sub">@'+esc(username)+'</p></div>'+(username===q.ownerUsername?'<span class="chip chip-teal">Owner</span>':(ownerMode?'<button type="button" class="btn-ghost" data-pc="kick" data-id="'+q.id+'" data-username="'+esc(username)+'">Remove</button>':''))+'</div>';
+              });else h+='<p class="t-sub">No members yet.</p>';
+              h+='</div>';
+            }
+          }
+          h+='</section>';
+        }
+        if(memberMode)h+='<section class="card group-chat-priority" style="margin-top:1rem;padding:1.2rem">'+pcRoom(q,true)+'</section>';
+        else h+='<div class="card" style="margin-top:1rem;padding:1rem"><p class="t-sub">Join this group to access its private chat and member list.</p><div class="actions-row" style="margin-top:.7rem">'+(q.isPending?'<span class="joined-badge">Request pending</span>':'<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div></div>';
+        h+='<section class="card" style="margin-top:1rem;padding:1.2rem"><div class="section-head"><div><h3>About this group</h3><p class="t-sub">Purpose, schedule and contribution details</p></div><span class="post-type-label">'+esc(q.type||"Group")+'</span></div>';
         if(q.course)h+='<p><strong>Course:</strong> '+esc(q.course)+'</p>';
         if(q.meeting)h+='<p><strong>Meeting:</strong> '+esc(q.meeting)+'</p>';
         if(q.deadline)h+='<p><strong>Deadline:</strong> '+esc(fmtDate(q.deadline))+'</p>';
         if(q.skillsNeeded&&q.skillsNeeded.length)h+='<p class="mini-label" style="margin-top:1rem">SKILLS & CONTRIBUTIONS</p><div class="chip-row">'+q.skillsNeeded.map(function(x){return chipHtml(x,"sage");}).join('')+'</div>';
         if(q.tags&&q.tags.length)h+='<p class="mini-label" style="margin-top:1rem">TOPICS</p><div class="chip-row">'+q.tags.map(function(x){return chipHtml("#"+x,"plain");}).join('')+'</div>';
-        h+='</section><section class="card" style="padding:1.2rem"><div class="section-head"><div><h3>Members</h3><p class="t-sub">'+(memberMode?'Group participants':'Join to meet the members')+'</p></div><span class="count">'+q.memberCount+'</span></div>';
-        if(memberMode){
-          var shown=state.groupMembersExpanded?members:members.slice(0,8);
-          h+='<div style="display:flex;flex-direction:column;gap:.65rem;margin-top:.8rem">';
-          shown.forEach(function(username){
-            var u=findAccount(username),p=u&&u.profile||{},src=p.avatar||"",name=u&&u.name||username;
-            h+='<div style="display:flex;align-items:center;gap:.7rem;min-height:42px">';
-            if(src)h+='<button type="button" data-profile-photo="'+esc(src)+'" style="border:0;background:none;padding:0;line-height:0"><img src="'+esc(src)+'" alt="" style="width:38px;height:38px;border-radius:50%;object-fit:cover"></button>';
-            else h+='<span class="inbox-avatar" style="width:38px;height:38px;flex-basis:38px">'+esc(name.slice(0,1).toUpperCase())+'</span>';
-            if(state.groupMembersExpanded)h+='<div style="min-width:0;flex:1"><button type="button" data-profile-preview="'+esc(username)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:750">'+esc(name)+'</button><div class="t-sub">@'+esc(username)+(u&&u.online?' · Active now':'')+'</div></div>';
-            else h+='<span class="t-sub"> </span>';
-            if(state.groupMembersExpanded&&username===pc.me.username)h+='<span class="chip chip-teal">You</span>';
-            h+='</div>';
-          });
-          h+='</div>';
-          if(members.length)h+='<button type="button" class="btn-ghost" data-action="group-members-toggle" style="margin-top:.8rem">'+(state.groupMembersExpanded?'Show fewer members':'Show names & all '+members.length+' members')+'</button>';
-          if(!members.length)h+='<p class="t-sub">No members yet.</p>';
-        } else h+='<p class="t-sub">Member profiles become visible after you join this group.</p>';
-        if(!memberMode)h+='<div class="actions-row" style="margin-top:1rem">'+(q.isPending?'<span class="joined-badge">Request pending</span>':'<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div>';
-        h+='</section></div>';
-        if(ownerMode){
-          h+='<section class="card" style="margin-top:1rem;padding:1.2rem"><div class="section-head"><div><h3>Group administration</h3><p class="t-sub">Manage membership without cluttering the group feed</p></div><button type="button" class="btn-primary" data-action="group-manage-toggle">'+(state.groupManageOpen?'Close manager':'Manage group')+'</button></div>';
-          if(state.groupManageOpen){
-            h+='<div class="chip-row" style="margin:1rem 0"><button type="button" class="'+(state.groupManageTab==='members'?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="members">Members ('+members.length+')</button><button type="button" class="'+(state.groupManageTab==='requests'?'btn-primary':'btn-ghost')+'" data-action="group-manage-tab" data-tab="requests">Join requests ('+(q.pendingRequests||[]).length+')</button></div>';
-            if(state.groupManageTab==='requests'){
-              var reqs=q.pendingRequests||[];
-              if(reqs.length)reqs.forEach(function(r){
-                var ru=findAccount(r.username),rp=ru&&ru.profile||{},rn=ru&&ru.name||r.name||r.username;
-                h+='<div class="member-row" style="padding:.7rem 0;border-top:1px solid var(--border)">'+(rp.avatar?'<img src="'+esc(rp.avatar)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc(rn.slice(0,1).toUpperCase())+'</span>')+'<div style="min-width:0;flex:1"><button type="button" data-profile-preview="'+esc(r.username)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:750">'+esc(rn)+'</button><p class="t-sub">@'+esc(r.username)+'</p></div><div class="actions-row"><button type="button" class="btn-primary" data-pc="approve" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Accept</button><button type="button" class="btn-ghost" data-pc="reject" data-id="'+q.id+'" data-username="'+esc(r.username)+'">Decline</button></div></div>';
-              });else h+='<p class="t-sub">No pending join requests.</p>';
-            } else {
-              members.forEach(function(username){
-                var u=findAccount(username),p=u&&u.profile||{},name=u&&u.name||username;
-                h+='<div class="member-row" style="padding:.65rem 0;border-top:1px solid var(--border)">'+(p.avatar?'<img src="'+esc(p.avatar)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="inbox-avatar">'+esc(name.slice(0,1).toUpperCase())+'</span>')+'<div style="min-width:0;flex:1"><strong>'+esc(name)+'</strong><p class="t-sub">@'+esc(username)+'</p></div>'+(username===pc.me.username?'<span class="chip chip-teal">Owner</span>':'<button type="button" class="btn-ghost" data-pc="kick" data-id="'+q.id+'" data-username="'+esc(username)+'">Remove</button>')+'</div>';
-              });
-            }
-          }
-          h+='</section>';
-        }
-        
+        h+='</section>';
         return h+'</section>';
       }
-
 
       function discoverHtml() {
         if(state.openGroupId!==null){
