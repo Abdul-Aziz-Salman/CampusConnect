@@ -189,7 +189,7 @@ public final class ProjectApi {
         String keyId = System.getenv("TURN_KEY_ID");
         String keySecret = System.getenv("TURN_KEY_API_TOKEN");
         if (keyId == null || keyId.trim().isEmpty() || keySecret == null || keySecret.trim().isEmpty()) {
-            return "{\\"turnAvailable\\":false,\\"iceServers\\":[{\\"urls\\":[\\"stun:stun.l.google.com:19302\\" ]},{\\"urls\\":[\\"stun:stun.cloudflare.com:3478\\",\\"stun:stun.cloudflare.com:443\\"]}]}";
+            return "{\"turnAvailable\":false,\"iceServers\":[{\"urls\":[\"stun:stun.l.google.com:19302\"]},{\"urls\":[\"stun:stun.cloudflare.com:3478\",\"stun:stun.cloudflare.com:443\"]}]}";
         }
         HttpURLConnection connection = null;
         try {
@@ -201,7 +201,7 @@ public final class ProjectApi {
             connection.setDoOutput(true);
             connection.setRequestProperty("Authorization", "Bearer " + keySecret.trim());
             connection.setRequestProperty("Content-Type", "application/json");
-            byte[] request = "{\\"ttl\\":86400}".getBytes(StandardCharsets.UTF_8);
+            byte[] request = "{\"ttl\":86400}".getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(request.length);
             try (java.io.OutputStream out = connection.getOutputStream()) { out.write(request); }
             int status = connection.getResponseCode();
@@ -213,12 +213,12 @@ public final class ProjectApi {
                     while ((n = in.read(buffer)) != -1) body.append(new String(buffer, 0, n, StandardCharsets.UTF_8));
                 }
             }
-            if (status < 200 || status >= 300 || !body.toString().contains("\\"iceServers\\"")) {
+            if (status < 200 || status >= 300 || !body.toString().contains("\"iceServers\"")) {
                 System.err.println("Cloudflare TURN credential request failed (HTTP " + status + ").");
                 throw new CampusException(502, "TURN relay credentials could not be obtained. Check the Cloudflare TURN key configuration.");
             }
             String response = body.toString();
-            return response.substring(0, response.lastIndexOf('}')) + ",\\"turnAvailable\\":true}";
+            return response.substring(0, response.lastIndexOf('}')) + ",\"turnAvailable\":true}";
         } catch (CampusException e) {
             throw e;
         } catch (Exception e) {
