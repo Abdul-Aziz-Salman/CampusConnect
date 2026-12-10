@@ -140,6 +140,14 @@ public class Project {
     public synchronized List<String> memberUsernames() { return new ArrayList<>(members); }
     public synchronized List<String> pendingUsernames() { return new ArrayList<>(pendingRequests); }
 
+    /** Administrative removal of a user from a group, including their pending request and chat history. */
+    public synchronized void removeUser(String username) {
+        if (owner.equals(username)) return;
+        members.remove(username);
+        pendingRequests.remove(username);
+        messages.removeIf(entry -> entry.user.equals(username));
+    }
+
     /** Removes a member at the owner's request. The owner cannot remove themselves. */
     public synchronized void removeMember(String ownerUsername, String memberUsername) throws CampusException {
         if (!owner.equals(ownerUsername)) throw new CampusException(403, "Only the group owner can remove members.");
