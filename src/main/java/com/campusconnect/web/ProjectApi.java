@@ -433,7 +433,8 @@ public final class ProjectApi {
              .append(",\"role\":").append(Json.quote(String.valueOf(u.get("role"))))
              .append(",\"privilege\":").append(Json.quote(String.valueOf(u.get("privilege"))))
              .append(",\"suspended\":").append(Boolean.TRUE.equals(u.get("suspended")))
-             .append(",\"avatar\":").append(Json.quote(profiles.containsKey(username) ? profiles.get(username).avatar : "")).append('}');
+             .append(",\"avatar\":").append(Json.quote(profiles.containsKey(username) ? profiles.get(username).avatar : ""))
+             .append(",\"profile\":").append(profiles.containsKey(username) ? profiles.get(username).toPublicJson() : "{}").append('}');
         }
         b.append("],\"posts\":[");
         for(int i=0;i<projects.size();i++) {
@@ -446,7 +447,9 @@ public final class ProjectApi {
     }
 
     /** Receives the authenticated binary body from ApiHandler and streams it to private Storage. */
-    public synchronized Result uploadFile(String id, String me, String mime, byte[] bytes) throws CampusException {
+    public synchronized Result uploadFile(String id, String sessionToken, String mime, byte[] bytes) throws CampusException {
+        // ApiHandler passes the session cookie; resolve it here before comparing account ownership.
+        String me = accounts.usernameFor(sessionToken);
         if (me == null) throw new CampusException(401, "Log in first.");
         FileAttachment f=attachments.get(id);
         if (f==null || f.attached || !f.owner.equals(me)) throw new CampusException(403,"This upload is not valid for your account.");
