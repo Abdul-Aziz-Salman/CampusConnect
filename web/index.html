@@ -2605,7 +2605,7 @@ function homeHtml() {
           }
           case "leave": pc.open = null; pcAct("POST", "/api/projects/leave", { id: id }); break;
           case "delete": pc.open = null; pcAct("POST", "/api/projects/delete", { id: id }); break;
-          case "open": pc.openGroupId=id; state.tab="discover"; render(); break;
+          case "open": state.groupOriginTab=state.tab;state.groupOriginScroll=window.scrollY||0;pc.openGroupId=id;state.openGroupId=id;state.tab="discover";render();break;
           case "back": state.chatMobileOpen = false; render(); break;
           case "chat-back": if(state.chatOriginTab){state.tab=state.chatOriginTab;state.chatOriginTab=null;} state.chatMobileOpen=false;render();break;
           case "profile-preview-close": state.profilePreviewUser=null;state.profilePreviewDetails=false;render();break;
