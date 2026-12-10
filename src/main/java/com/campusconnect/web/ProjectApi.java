@@ -432,7 +432,8 @@ public final class ProjectApi {
              .append(",\"name\":").append(Json.quote(String.valueOf(u.get("name"))))
              .append(",\"role\":").append(Json.quote(String.valueOf(u.get("role"))))
              .append(",\"privilege\":").append(Json.quote(String.valueOf(u.get("privilege"))))
-             .append(",\"suspended\":").append(Boolean.TRUE.equals(u.get("suspended"))).append('}');
+             .append(",\"suspended\":").append(Boolean.TRUE.equals(u.get("suspended")))
+             .append(",\"avatar\":").append(Json.quote(profiles.containsKey(username) ? profiles.get(username).avatar : "")).append('}');
         }
         b.append("],\"posts\":[");
         for(int i=0;i<projects.size();i++) {
@@ -442,6 +443,24 @@ public final class ProjectApi {
              .append(",\"owner\":").append(Json.quote(p.getOwner())).append('}');
         }
         return b.append("]}").toString();
+    }
+
+    /** Receives the authenticated binary body from ApiHandler and streams it to private Storage. */
+    public synchronized Result uploadFile(String id, String me, String mime, byte[] bytes) throws CampusException {
+        if (me == null) throw new CampusException(401, "Log in first.");
+        FileAttachment f=attachments.get(id);
+        if (f==null || f.attached || !f.owner.equals(me)) throw new CampusException(403,"This upload is not valid for your account.");
+        if (bytes==null || bytes.length==0 || bytes.length>10*1024*1024 || bytes.length!=f.size)
+            throw new CampusException(400,"The uploaded file size does not match. Please choose the file again.");
+        if (mime==null || !mime.equalsIgnoreCase(f.mime))
+            throw new CampusException(400,"The file type changed during upload. Please try again.");
+        try {
+            fileStore.uploadObject(f.path,bytes,f.mime);
+            return new Result("{\"uploaded\":true}",null,false);
+        } catch(IOException e) {
+            System.err.println("CampusConnect file upload failed: "+e.getMessage());
+            throw new CampusException(503,"The file could not be stored. Please try again.");
+        }
     }
 
     private synchronized Result routeFiles(String method, String path, Map<String,Object> data, String me) throws CampusException {
@@ -467,11 +486,8 @@ public final class ProjectApi {
                 throw new CampusException("This file type is not supported.");
             FileAttachment f=new FileAttachment(); f.id=UUID.randomUUID().toString(); f.owner=me; f.targetType=type; f.target=target;
             f.path=me+"/"+f.id; f.name=name; f.mime=mime; f.size=size; f.attached=false;
-            try {
-                String url=fileStore.createUploadUrl(f.path);
-                attachments.put(f.id,f); markDirty();
-                return new Result("{\"id\":"+Json.quote(f.id)+",\"uploadUrl\":"+Json.quote(url)+"}",null,false);
-            } catch(IOException e) { throw new CampusException(503,"Could not prepare the upload. Please try again."); }
+            attachments.put(f.id,f); markDirty();
+            return new Result("{\"id\":"+Json.quote(f.id)+"}",null,false);
         }
         if(method.equals("GET") && path.startsWith("/api/files/download/")) {
             String id=path.substring("/api/files/download/".length());
