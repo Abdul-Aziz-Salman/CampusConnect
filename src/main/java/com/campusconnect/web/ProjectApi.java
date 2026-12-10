@@ -184,26 +184,25 @@ public final class ProjectApi {
 
 
 
-    /** Issues short-lived Cloudflare TURN credentials without exposing the TURN key to browsers. */
+    /** Retrieves Metered TURN ICE servers without exposing the credential API key to browsers. */
     private String turnIceServers() throws CampusException {
-        String keyId = System.getenv("TURN_KEY_ID");
-        String keySecret = System.getenv("TURN_KEY_API_TOKEN");
-        if (keyId == null || keyId.trim().isEmpty() || keySecret == null || keySecret.trim().isEmpty()) {
-            return "{\"turnAvailable\":false,\"iceServers\":[{\"urls\":[\"stun:stun.l.google.com:19302\"]},{\"urls\":[\"stun:stun.cloudflare.com:3478\",\"stun:stun.cloudflare.com:443\"]}]}";
+        String appDomain = System.getenv("METERED_APP_DOMAIN");
+        String apiKey = System.getenv("METERED_TURN_API_KEY");
+        if (appDomain == null || appDomain.trim().isEmpty() || apiKey == null || apiKey.trim().isEmpty()) {
+            return "{\"turnAvailable\":false,\"iceServers\":[{\"urls\":[\"stun:stun.l.google.com:19302\"]}]}";
+        }
+        String domain = appDomain.trim().replaceFirst("^https?://", "").replaceAll("/+$", "");
+        if (!domain.matches("[A-Za-z0-9.-]+\\.metered\\.live")) {
+            throw new CampusException(500, "Metered TURN app domain configuration is invalid.");
         }
         HttpURLConnection connection = null;
         try {
-            URL url = new URL("https://rtc.live.cloudflare.com/v1/turn/keys/" + keyId.trim() + "/credentials/generate-ice-servers");
+            String encodedKey = java.net.URLEncoder.encode(apiKey.trim(), "UTF-8");
+            URL url = new URL("https://" + domain + "/api/v1/turn/credentials?apiKey=" + encodedKey);
             connection = (HttpURLConnection) url.openConnection();
-            connection.setRequestMethod("POST");
+            connection.setRequestMethod("GET");
             connection.setConnectTimeout(7000);
             connection.setReadTimeout(7000);
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Authorization", "Bearer " + keySecret.trim());
-            connection.setRequestProperty("Content-Type", "application/json");
-            byte[] request = "{\"ttl\":86400}".getBytes(StandardCharsets.UTF_8);
-            connection.setFixedLengthStreamingMode(request.length);
-            try (java.io.OutputStream out = connection.getOutputStream()) { out.write(request); }
             int status = connection.getResponseCode();
             java.io.InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
             StringBuilder body = new StringBuilder();
@@ -213,16 +212,16 @@ public final class ProjectApi {
                     while ((n = in.read(buffer)) != -1) body.append(new String(buffer, 0, n, StandardCharsets.UTF_8));
                 }
             }
-            if (status < 200 || status >= 300 || !body.toString().contains("\"iceServers\"")) {
-                System.err.println("Cloudflare TURN credential request failed (HTTP " + status + ").");
-                throw new CampusException(502, "TURN relay credentials could not be obtained. Check the Cloudflare TURN key configuration.");
+            String iceServers = body.toString().trim();
+            if (status < 200 || status >= 300 || !iceServers.startsWith("[") || !iceServers.endsWith("]")) {
+                System.err.println("Metered TURN credential request failed (HTTP " + status + ").");
+                throw new CampusException(502, "Metered TURN credentials could not be obtained. Check the app domain and TURN credential API key.");
             }
-            String response = body.toString();
-            return response.substring(0, response.lastIndexOf('}')) + ",\"turnAvailable\":true}";
+            return "{\"turnAvailable\":true,\"iceServers\":" + iceServers + "}";
         } catch (CampusException e) {
             throw e;
         } catch (Exception e) {
-            System.err.println("Cloudflare TURN request failed: " + e.getClass().getSimpleName());
+            System.err.println("Metered TURN request failed: " + e.getClass().getSimpleName());
             throw new CampusException(502, "TURN relay service is temporarily unavailable. Please try again.");
         } finally {
             if (connection != null) connection.disconnect();
