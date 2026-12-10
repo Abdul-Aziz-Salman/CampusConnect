@@ -194,7 +194,7 @@ public final class ProjectApi {
             if (!iceJson.startsWith("[") || !iceJson.endsWith("]")) {
                 throw new CampusException(500, "Metered ICE server configuration is invalid. Check METERED_ICE_SERVERS_JSON.");
             }
-            return "{\\"turnAvailable\\":true,\\"iceServers\\":" + iceJson + "}";
+            return "{\"turnAvailable\":true,\"iceServers\":" + iceJson + "}";
         }
 
         String appDomain = System.getenv("METERED_APP_DOMAIN");
