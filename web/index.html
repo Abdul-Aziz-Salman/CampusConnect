@@ -1737,6 +1737,11 @@ function homeHtml() {
         var seen=notificationSeenMap(); seen[key]=true;
         try { localStorage.setItem(notificationStorageKey(),JSON.stringify(seen)); } catch (err) {}
       }
+      function clearNotificationRead(key) {
+        if(!key)return;
+        var seen=notificationSeenMap();delete seen[key];
+        try{localStorage.setItem(notificationStorageKey(),JSON.stringify(seen));}catch(err){}
+      }
       function notificationItems() {
         if (!pc.me) return [];
         var items=[];
@@ -1749,11 +1754,11 @@ function homeHtml() {
           });
         });
         (pc.messenger.directThreads||[]).forEach(function(t){
-          if(t.unread>0)items.push({key:"dm:"+t.username+":"+t.unread,kind:"dm",username:t.username,title:"Unread message",detail:"You have "+t.unread+" unread message(s) from @"+t.username+".",label:"Open chat"});
+          if(t.unread>0){var last=t.messages&&t.messages.length?t.messages[t.messages.length-1].time:t.unread;items.push({key:"dm:"+t.username+":"+last,kind:"dm",username:t.username,title:"Unread message",detail:"You have "+t.unread+" unread message(s) from @"+t.username+".",label:"Open chat"});}
         });
-        if((pc.messenger.publicUnread||0)>0)items.push({key:"public-chat:"+pc.messenger.publicUnread,kind:"public",title:"Community chat",detail:"You have "+pc.messenger.publicUnread+" unread community message(s).",label:"Open chat"});
+        if((pc.messenger.publicUnread||0)>0){var publicList=pc.messenger.publicMessages||[],publicLast=publicList.length?publicList[publicList.length-1].time:pc.messenger.publicUnread;items.push({key:"public-chat:"+publicLast,kind:"public",title:"Community chat",detail:"You have "+pc.messenger.publicUnread+" unread community message(s).",label:"Open chat"});}
         (pc.messenger.groupUnread||[]).forEach(function(g){
-          if(g.count>0)items.push({key:"group-chat:"+g.id+":"+g.count,kind:"group-chat",id:g.id,title:"Unread group messages",detail:g.count+" unread message(s) in a group you joined.",label:"Open group chat"});
+          if(g.count>0){var gp=(pc.projects||[]).filter(function(p){return p.id===g.id;})[0],gm=gp&&gp.messages||[],groupLast=gm.length?gm[gm.length-1].time:g.count;items.push({key:"group-chat:"+g.id+":"+groupLast,kind:"group-chat",id:g.id,title:"Unread group messages",detail:g.count+" unread message(s) in a group you joined.",label:"Open group chat"});}
         });
         return items;
       }
@@ -2802,8 +2807,8 @@ function homeHtml() {
           case "auth": pc.open = null; pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name") }); break;
           case "logout": pc.open = null; pcAct("POST", "/api/auth/logout", {}); break;
           case "join": pc.openGroupId=id; pcAct("POST", "/api/projects/join", { id: id }); break;
-          case "approve": markNotificationRead("group-request:"+id+":"+el.getAttribute("data-username")); pcAct("POST", "/api/projects/approve", {id:id,username:el.getAttribute("data-username")}); break;
-          case "reject": markNotificationRead("group-request:"+id+":"+el.getAttribute("data-username")); pcAct("POST", "/api/projects/reject", {id:id,username:el.getAttribute("data-username")}); break;
+          case "approve": markNotificationRead("group-request:"+id+":"+el.getAttribute("data-username")); pcAct("POST", "/api/projects/approve", {id:id,username:el.getAttribute("data-username")}).then(function(){clearNotificationRead("group-request:"+id+":"+el.getAttribute("data-username"));}); break;
+          case "reject": markNotificationRead("group-request:"+id+":"+el.getAttribute("data-username")); pcAct("POST", "/api/projects/reject", {id:id,username:el.getAttribute("data-username")}).then(function(){clearNotificationRead("group-request:"+id+":"+el.getAttribute("data-username"));}); break;
           case "kick": {
             var target=el.getAttribute("data-username");
             if(window.confirm("Remove @"+target+" from this group?")) pcAct("POST","/api/projects/kick",{id:id,username:target});
@@ -2827,8 +2832,8 @@ function homeHtml() {
             if (window.confirm("Report this post for moderator review?")) pcAct("POST", "/api/projects/report", { id:id, reason:"Please review this post." });
             break;
           case "request": pcAct("POST", "/api/connections/request", {username:rawId}); break;
-          case "accept-request": markNotificationRead("connection:"+rawId); pcAct("POST", "/api/connections/accept", {username:rawId}); break;
-          case "decline-request": markNotificationRead("connection:"+rawId); pcAct("POST", "/api/connections/decline", {username:rawId}); break;
+          case "accept-request": markNotificationRead("connection:"+rawId); pcAct("POST", "/api/connections/accept", {username:rawId}).then(function(){clearNotificationRead("connection:"+rawId);}); break;
+          case "decline-request": markNotificationRead("connection:"+rawId); pcAct("POST", "/api/connections/decline", {username:rawId}).then(function(){clearNotificationRead("connection:"+rawId);}); break;
           case "cancel-request": pcAct("POST", "/api/connections/cancel", {username:rawId}); break;
           case "disconnect": pcAct("POST", "/api/connections/remove", {username:rawId}); break;
           case "send": var body = pcVal("pc-msg"); if (body) { document.getElementById("pc-msg").value = ""; pcAct("POST", "/api/projects/send", { id: id, body: body }); } break;
@@ -2892,10 +2897,12 @@ function homeHtml() {
         document.querySelector(".bottom-nav").style.display = "";
         var badge = Object.keys(state.joins).length + (pc.projects || []).filter(function(p){ return !!p.isMember; }).length + Object.keys(state.connections).length;
         var unread = state.tab === "chat" ? 0 : ((pc.messenger.publicUnread||0) + (pc.messenger.directThreads||[]).reduce(function(n,t){return n+(t.unread||0);},0) + (pc.messenger.groupUnread||[]).reduce(function(n,t){return n+(t.count||0);},0));
+        var peopleUnread=(pc.receivedRequests||[]).filter(function(u){return !notificationIsRead("connection:"+u);}).length;
         document.getElementById("bottom-nav").innerHTML = TABS.map(function (pair) {
           return '<button type="button" data-action="goto" data-tab="' + pair[0] + '"' + (state.tab === pair[0] ? ' aria-current="page"' : "") + ">" + pair[1] +
             (pair[0] === "activity" && badge > 0 ? '<span class="nav-badge">' + badge + "</span>" : "") +
-            (pair[0] === "chat" && unread > 0 ? '<span class="nav-badge">' + unread + "</span>" : "") + "</button>";
+            (pair[0] === "chat" && unread > 0 ? '<span class="nav-badge">' + unread + "</span>" : "") +
+            (pair[0] === "people" && peopleUnread > 0 ? '<span class="nav-badge">' + peopleUnread + "</span>" : "") + "</button>";
         }).join("");
       }
       function render() {
