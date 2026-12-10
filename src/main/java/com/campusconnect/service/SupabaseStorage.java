@@ -38,6 +38,24 @@ public final class SupabaseStorage {
                 + URLEncoder.encode(token, StandardCharsets.UTF_8);
     }
 
+    /** Upload bytes server-to-server so browsers never need cross-origin Storage access. */
+    public void uploadObject(String objectPath, byte[] bytes, String mime) throws IOException {
+        requireConfigured();
+        String endpoint = base + "/storage/v1/object/" + BUCKET + "/" + encodePath(objectPath);
+        HttpRequest request = request(endpoint).header("Content-Type", mime)
+                .header("x-upsert", "false")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(bytes)).build();
+        try {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300)
+                throw new IOException("Supabase Storage upload failed with HTTP " + response.statusCode()
+                        + (response.body().isEmpty() ? "" : ": " + response.body()));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Supabase Storage upload was interrupted.", e);
+        }
+    }
+
     public String createDownloadUrl(String objectPath, String downloadName) throws IOException {
         requireConfigured();
         String endpoint = base + "/storage/v1/object/sign/" + BUCKET + "/" + encodePath(objectPath);
