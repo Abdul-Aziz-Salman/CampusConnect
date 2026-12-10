@@ -393,11 +393,11 @@ public final class ProjectApi {
             String targetPrivilege=accounts.privilegeFor(target);
             if (actor.equals("admin") && !targetPrivilege.equals("user"))
                 throw new CampusException(403, "Admins can only suspend regular accounts.");
-            accounts.setSuspended(target,path.equals("/api/admin/suspend"));
+            accounts.setSuspended(me,target,path.equals("/api/admin/suspend"));
         } else if (path.equals("/api/admin/delete-user")) {
             if (!actor.equals("superadmin")) throw new CampusException(403, "Only the super administrator can delete accounts.");
             if (target.equals(me)) throw new CampusException("You cannot delete your own super administrator account.");
-            accounts.deleteAccount(target);
+            accounts.deleteAccount(me,target);
             profiles.remove(target); savedPosts.remove(target); connections.remove(target); connectionRequests.remove(target); lastSeen.remove(target);
             for (Set<String> values : connections.values()) values.remove(target);
             for (Set<String> values : connectionRequests.values()) values.remove(target);
