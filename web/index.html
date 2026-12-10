@@ -1182,7 +1182,10 @@
         actionError: "",
         navTransition: false,
         nextId: 1,
-        adminData: null
+        adminData: null,
+        peopleManageUser: null,
+        notificationsOpen: false,
+        notificationsAutoShownUser: null
       };
       function now() { return Date.now(); }
 
@@ -1727,7 +1730,7 @@ function homeHtml() {
         var p=u.profile||{},photo=p.avatar||u.avatar||"",pic=photo?'<button type="button" data-profile-photo="'+esc(photo)+'" style="border:0;background:none;padding:0"><img src="'+esc(photo)+'" alt="Profile photo" style="width:76px;height:76px;object-fit:cover;border-radius:50%"></button>':'<span class="inbox-avatar" style="width:76px;height:76px;font-size:1.8rem">'+esc((u.name||u.username).slice(0,1).toUpperCase())+'</span>';
         var allPosts=(pc.projects||[]).filter(function(x){return x.ownerUsername===u.username;});
         var links=[['⌘','GitHub',p.github],['in','LinkedIn',p.linkedin],['↗','Portfolio',p.portfolio],['f','Facebook',p.facebook],['◉','WhatsApp',p.whatsapp],['◎','Instagram',p.instagram],['𝕏','X',p.x]].filter(function(x){return !!x[2];});
-        var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card profile-quick-card" role="dialog" aria-modal="true" aria-label="Member profile preview" style="width:min(100%,680px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-action="profile-preview-close" aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div style="min-width:0"><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(' · ')||"Campus member")+'</p></div></div>';
+        var h='<div data-profile-preview-overlay style="position:fixed;inset:0;z-index:250;background:rgba(3,6,15,.86);backdrop-filter:blur(8px);display:grid;place-items:center;padding:.75rem;overflow:auto"><section class="card profile-quick-card" role="dialog" aria-modal="true" aria-label="Member profile preview" style="width:min(100%,680px);max-height:94vh;overflow:auto;padding:clamp(1rem,3vw,2rem)"><div style="display:flex;justify-content:space-between;align-items:center"><span class="mini-label">CAMPUSCONNECT MEMBER</span><button type="button" class="btn-ghost" data-action="profile-preview-close" data-profile-preview-close aria-label="Close profile">✕</button></div><div style="display:flex;align-items:center;gap:1rem;margin-top:.8rem">'+pic+'<div style="min-width:0"><h2 style="margin:0">'+esc(u.name||u.username)+'</h2><p class="t-sub" style="margin:.2rem 0">@'+esc(p.handle||u.username)+'</p><p class="t-sub" style="margin:0">'+esc([p.department,p.university].filter(Boolean).join(' · ')||"Campus member")+'</p></div></div>';
         h+='<p style="line-height:1.6;margin:.9rem 0">'+esc(p.bio||"No introduction added yet.")+'</p>';
         if(p.role==="teacher"){if(p.designation)h+='<p class="t-sub">'+esc(p.designation)+'</p>';if(p.researchAreas&&p.researchAreas.length)h+='<div class="mini-label">RESEARCH AREAS</div><div class="chip-row">'+p.researchAreas.map(function(x){return chipHtml(x,"plain");}).join('')+'</div>';}
         else if(p.skills&&p.skills.length)h+='<div class="mini-label">SKILLS</div><div class="chip-row">'+p.skills.map(function(x){return chipHtml(x);}).join('')+'</div>';
