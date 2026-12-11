@@ -546,7 +546,8 @@
       .messenger-list .thread-btn .cc-chat-avatar{display:block;vertical-align:middle}
       .messenger-list .thread-btn{display:flex;align-items:center;gap:.8rem;text-align:left}
       .messenger-list .cc-avatar-photo-trigger{display:inline-flex;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;line-height:0;cursor:zoom-in}
-      .messenger-list .thread-btn > span:not(.cc-avatar-photo-trigger){min-width:0;flex:1}
+      .messenger-list .thread-btn > .thread-copy{min-width:0;flex:1}
+      .messenger-list .thread-btn > .inbox-avatar{width:44px;height:44px;min-width:44px;max-width:44px;flex:0 0 44px;display:grid;place-items:center;align-self:center;box-sizing:border-box;line-height:1;border-radius:50%;text-align:center;padding:0}
       .messenger-list li > div > [data-pin-chat]{flex:0 0 auto;align-self:center;min-width:2.5rem;min-height:2.5rem;display:grid;place-items:center;padding:.45rem}
 
       .inbox-avatar { width:44px; height:44px; flex:0 0 44px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,#6558ed,#20b8d1); color:white; font-weight:900; font-size:1.1rem; }
@@ -2054,7 +2055,7 @@ function homeHtml() {
           var last=t.kind==="public"?(pc.messenger.publicMessages||[]).slice(-1)[0]:(t.kind==="group"?(t.project.messages||[]).slice(-1)[0]:(t.thread.messages||[]).slice(-1)[0]);
           var avatarUser=t.kind==="dm"?t.thread.username:"";
           var pinned=(state.pinnedChatKeys||[]).indexOf(t.key)>=0;
-          h+='<li><div style="display:flex;align-items:center;gap:.25rem"><button type="button" class="thread-btn'+(activeKey===t.key?' active':'')+'" data-chat-thread="'+esc(t.key)+'" style="flex:1">'+(t.kind==="dm"?messengerAvatar(avatarUser,t.title,false,44):'<span class="inbox-avatar">'+esc(t.title.slice(0,1).toUpperCase())+'</span>')+'<span style="min-width:0;flex:1"><span class="t-title">'+esc(t.title)+'</span><span class="t-sub">'+esc(t.sub)+'</span><span class="inbox-preview">'+(last?esc((last.name||last.from||"")+": "+last.body):"No messages yet")+'</span></span>'+(t.unread>0?'<span class="nav-badge">'+(t.unread>9?"9+":t.unread)+'</span>':'')+'</button>'+(t.kind==="dm"?'<button type="button" class="btn-ghost" data-pin-chat="'+esc(t.key)+'" aria-label="Toggle favourite">'+(pinned?"★":"☆")+'</button>':'')+'</div></li>';
+          h+='<li><div style="display:flex;align-items:center;gap:.25rem"><button type="button" class="thread-btn'+(activeKey===t.key?' active':'')+'" data-chat-thread="'+esc(t.key)+'" style="flex:1">'+(t.kind==="dm"?messengerAvatar(avatarUser,t.title,false,44):'<span class="inbox-avatar">'+esc(t.title.slice(0,1).toUpperCase())+'</span>')+'<span class="thread-copy"><span class="t-title">'+esc(t.title)+'</span><span class="t-sub">'+esc(t.sub)+'</span><span class="inbox-preview">'+(last?esc((last.name||last.from||"")+": "+last.body):"No messages yet")+'</span></span>'+(t.unread>0?'<span class="nav-badge">'+(t.unread>9?"9+":t.unread)+'</span>':'')+'</button>'+(t.kind==="dm"?'<button type="button" class="btn-ghost" data-pin-chat="'+esc(t.key)+'" aria-label="Toggle favourite">'+(pinned?"★":"☆")+'</button>':'')+'</div></li>';
         });
         h+='</ul></aside>';
         if(!active){
