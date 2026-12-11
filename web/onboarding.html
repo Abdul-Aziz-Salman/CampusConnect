@@ -68,7 +68,7 @@ function render(){
  }
  document.getElementById('main').style.animation='none';void document.getElementById('main').offsetWidth;document.getElementById('main').style.animation='enter .5s ease both';
 }
-function next(){if(index<4){index++;render()}else{try{localStorage.setItem('cc-onboarding-complete-v1','1')}catch(e){}window.parent.postMessage({type:'cc-onboarding-finished'},'*')}}
+function next(){if(index<4){index++;render()}else{try{localStorage.setItem('cc-onboarding-complete-v1','1')}catch(e){}window.parent.postMessage({type:'cc-onboarding-finished'},'*')}} 
 window.addEventListener('message',e=>{if(e.data&&e.data.type==='cc-tour-reset'){index=0;render()}}); 
 function back(){if(index>0){index--;render()}}
 document.getElementById('next').addEventListener('click',next);document.getElementById('back').addEventListener('click',back);
