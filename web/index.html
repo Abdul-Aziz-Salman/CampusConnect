@@ -646,7 +646,33 @@
       .cc-notification-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-bottom:.55rem;border-bottom:1px solid var(--border)}
       .cc-notification-close{width:2rem;height:2rem;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:inherit;cursor:pointer}
       .cc-notification-item{padding:.75rem 0;border-bottom:1px solid var(--border);display:flex;gap:.65rem;align-items:flex-start}
-      .cc-notification-unread-dot{width:8px;height:8px;border-radius:50%;background:#e05252;margin-top:.42rem;flex:0 0 auto}
+      .cc-notification-panel{padding:1rem;background:linear-gradient(155deg,#172e26 0%,#102019 100%);border:1px solid rgba(183,218,194,.2);box-shadow:0 24px 70px rgba(0,0,0,.48);backdrop-filter:blur(18px)}
+      .cc-notification-heading{padding:0 0 .85rem;border-bottom:1px solid rgba(220,240,225,.12)}
+      .cc-notification-heading h2{font-size:1.08rem;letter-spacing:-.025em}
+      .cc-notification-heading .t-sub{margin:.22rem 0 0;color:#9eb8a8;font-size:.76rem}
+      .cc-notification-close{width:2.1rem;height:2.1rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);transition:.18s}
+      .cc-notification-close:hover{background:rgba(255,255,255,.14);transform:rotate(90deg)}
+      .cc-notification-summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.8rem 0 .55rem;padding:.65rem .75rem;border:1px solid rgba(255,255,255,.08);border-radius:.8rem;background:linear-gradient(100deg,rgba(74,157,112,.16),rgba(255,255,255,.035))}
+      .cc-notification-summary strong{font-size:.8rem;color:#e8f4eb}
+      .cc-notification-summary span{font-size:.72rem;color:#a8c0af}
+      .cc-notification-mark{border:1px solid rgba(139,205,163,.22)!important;border-radius:999px!important;padding:.42rem .7rem!important;color:#b9e8c7!important;font-size:.72rem!important;font-weight:750!important;background:rgba(76,157,107,.1)!important}
+      .cc-notification-list{display:grid;gap:.55rem;margin-top:.7rem}
+      .cc-notification-item{position:relative;display:flex;gap:.7rem;align-items:flex-start;padding:.78rem;border:1px solid rgba(225,242,230,.09);border-radius:.85rem;background:rgba(255,255,255,.035);transition:background .18s,border-color .18s,transform .18s}
+      .cc-notification-item:hover{background:rgba(255,255,255,.075);border-color:rgba(164,218,180,.25);transform:translateY(-1px)}
+      .cc-notification-item.is-unread{background:linear-gradient(110deg,rgba(70,151,104,.16),rgba(255,255,255,.035));border-color:rgba(108,194,139,.24)}
+      .cc-notification-icon{width:2.35rem;height:2.35rem;flex:0 0 2.35rem;display:grid;place-items:center;border-radius:.72rem;background:rgba(111,192,139,.13);border:1px solid rgba(141,213,160,.17);font-size:1.02rem}
+      .cc-notification-copy{min-width:0;flex:1}
+      .cc-notification-copy strong{display:block;color:#f0f7f1;font-size:.82rem;line-height:1.35}
+      .cc-notification-copy p{color:#a9bcae;font-size:.74rem;line-height:1.45}
+      .cc-notification-meta{display:flex;align-items:center;gap:.35rem;margin-top:.12rem;color:#8fb49a;font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+      .cc-notification-unread-dot{width:7px;height:7px;border-radius:50%;background:#70d995;box-shadow:0 0 0 3px rgba(112,217,149,.12);margin-top:.4rem;flex:0 0 auto}
+      .cc-notification-item.is-read .cc-notification-unread-dot{background:#718278;box-shadow:none;opacity:.5}
+      .cc-notification-item .btn-ghost{margin-top:.5rem;padding:.38rem .68rem;border-radius:999px;font-size:.7rem;border:1px solid rgba(145,207,160,.2);color:#c4e8ce}
+      .cc-notification-empty{display:grid;justify-items:center;text-align:center;padding:1.7rem 1rem;margin-top:.8rem;border:1px dashed rgba(190,220,198,.2);border-radius:.9rem;background:rgba(255,255,255,.025)}
+      .cc-notification-empty-icon{display:grid;place-items:center;width:3rem;height:3rem;margin-bottom:.65rem;border-radius:1rem;background:rgba(112,190,135,.12);font-size:1.35rem}
+      .cc-notification-empty strong{color:#e6f2e9;font-size:.85rem}
+      .cc-notification-empty span{margin-top:.25rem;color:#9eb3a4;font-size:.73rem}
+      @media(max-width:520px){.cc-notification-panel{padding:.8rem}.cc-notification-item{padding:.68rem;gap:.55rem}.cc-notification-icon{width:2.1rem;height:2.1rem;flex-basis:2.1rem}}
       @media(max-width:520px){.cc-notification-panel{right:-.2rem;width:min(22rem,calc(100vw - 1.2rem));max-height:65vh}.cc-notification-trigger{width:2.35rem;height:2.35rem}}
       .cc-topbar{grid-template-columns:minmax(0,1fr) auto auto}
       .cc-topbar-kicker{grid-column:1;grid-row:1}
@@ -1885,13 +1911,19 @@ function homeHtml() {
       function notificationsHtml() {
         if(!state.notificationsOpen)return "";
         var items=notificationItems(), unread=items.filter(function(n){return !notificationIsRead(n.key);});
-        var h='<section class="cc-notification-panel card" role="dialog" aria-label="Notifications"><div class="cc-notification-heading"><div><h2 style="margin:0">Notifications</h2><p class="t-sub">'+unread.length+' unread</p></div><button type="button" class="cc-notification-close" data-action="notifications-close" aria-label="Close notifications">✕</button></div>';
-        if(unread.length)h+='<button type="button" class="btn-ghost" data-action="notifications-mark-all" style="margin:.35rem 0 .55rem">Mark all as read</button>';
-        if(!items.length)h+='<div class="card-empty" style="margin-top:.65rem">You are all caught up.</div>';
-        items.forEach(function(n){
-          var read=notificationIsRead(n.key);
-          h+='<article class="cc-notification-item"><span class="cc-notification-unread-dot" style="opacity:'+(read?'.25':'1')+'"></span><div style="min-width:0;flex:1"><strong>'+esc(n.title)+'</strong><p class="t-sub" style="margin:.2rem 0 .5rem">'+esc(n.detail)+'</p><button type="button" class="btn-ghost" data-action="notification-open" data-key="'+esc(n.key)+'" data-kind="'+esc(n.kind)+'" data-id="'+(n.id||'')+'" data-username="'+esc(n.username||'')+'">'+(read?'View':n.label)+'</button></div></article>';
-        });
+        var h='<section class="cc-notification-panel card" role="dialog" aria-label="Notifications"><div class="cc-notification-heading"><div><h2 style="margin:0">Notifications</h2><p class="t-sub">'+(unread.length?'You have '+unread.length+' new update'+(unread.length===1?'':'s'):'You are up to date')+'</p></div><button type="button" class="cc-notification-close" data-action="notifications-close" aria-label="Close notifications">✕</button></div>';
+        h+='<div class="cc-notification-summary"><div><strong>Activity center</strong><br><span>'+items.length+' total notification'+(items.length===1?'':'s')+'</span></div><span>'+unread.length+' unread</span></div>';
+        if(unread.length)h+='<button type="button" class="btn-ghost cc-notification-mark" data-action="notifications-mark-all">✓ &nbsp; Mark all as read</button>';
+        if(!items.length)h+='<div class="cc-notification-empty"><div class="cc-notification-empty-icon">🔔</div><strong>You’re all caught up</strong><span>New requests and messages will appear here.</span></div>';
+        else {
+          h+='<div class="cc-notification-list">';
+          items.forEach(function(n){
+            var read=notificationIsRead(n.key), icon=n.kind==="connection"?"👤":n.kind==="group-request"?"👥":n.kind==="dm"?"💬":n.kind==="public"?"🌐":n.kind==="group-chat"?"🗨️":"🔔";
+            var category=n.kind==="connection"?"CONNECTION":n.kind==="group-request"?"GROUP REQUEST":n.kind==="dm"?"DIRECT MESSAGE":n.kind==="public"?"COMMUNITY CHAT":"GROUP CHAT";
+            h+='<article class="cc-notification-item '+(read?'is-read':'is-unread')+'"><div class="cc-notification-icon">'+icon+'</div><div class="cc-notification-copy"><div class="cc-notification-meta">'+category+(read?' · READ':' · NEW')+'</div><strong>'+esc(n.title)+'</strong><p style="margin:.22rem 0 .15rem">'+esc(n.detail)+'</p><button type="button" class="btn-ghost" data-action="notification-open" data-key="'+esc(n.key)+'" data-kind="'+esc(n.kind)+'" data-id="'+(n.id||'')+'" data-username="'+esc(n.username||'')+'">'+(read?'View details':n.label+' →')+'</button></div><span class="cc-notification-unread-dot" aria-hidden="true"></span></article>';
+          });
+          h+='</div>';
+        }
         return h+'</section>';
       }
 
