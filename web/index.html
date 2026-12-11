@@ -1743,6 +1743,146 @@
       .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card:hover{transform:none!important}
     }
 
+    
+    
+    /* CampusConnect site-wide surface and control refinement — warm stone, charcoal, olive and brass. */
+    /* Keep the established campus image and dark shell; soften only the overly bright surfaces. */
+    :root{
+      --surface:#e5e1d6!important;
+      --surface-alt:#d9d8cd!important;
+      --card:#e5e1d6!important;
+      --text:#29372f!important;
+      --dim:#687168!important;
+      --border:rgba(48,62,53,.2)!important;
+      --line:rgba(48,62,53,.17)!important;
+      --accent:#596f50!important;
+      --accent-ink:#fffaf0!important;
+      --grad:linear-gradient(125deg,#3c5947 0%,#687752 58%,#9a7950 100%)!important;
+    }
+    .cc-main .card:not(.discover-post-card),
+    .cc-main .home-stat,
+    .cc-main .home-panel,
+    .cc-main .profile-info-card,
+    .cc-main .community-card,
+    .cc-main .profile-option,
+    .cc-main .profile-stat,
+    .cc-main .profile-stats .profile-stat,
+    .cc-main .activity-list li,
+    .cc-main .stat,
+    .cc-main .quick-group,
+    .cc-main .status-bar,
+    .cc-main .phone:not(.messenger-grid .phone),
+    .cc-main .discover-overview,
+    .cc-main .discover-tools,
+    .cc-main .discover-empty,
+    .cc-main .discover-pending-box{
+      color:#29372f!important;
+      background:linear-gradient(145deg,#e8e5db 0%,#d9d9ce 100%)!important;
+      border-color:rgba(55,72,59,.2)!important;
+      box-shadow:0 12px 28px rgba(5,13,9,.14),inset 0 1px rgba(255,255,255,.28)!important;
+    }
+    .cc-main .profile-info-card h1,
+    .cc-main .profile-info-card h2,
+    .cc-main .profile-info-card h3,
+    .cc-main .profile-info-card h4,
+    .cc-main .profile-info-card strong,
+    .cc-main .home-panel h2,
+    .cc-main .home-stat strong,
+    .cc-main .profile-stat strong,
+    .cc-main .profile-option strong,
+    .cc-main .card :is(h1,h2,h3,h4,strong,b){
+      color:#29372f!important;
+    }
+    .cc-main .profile-info-card p,
+    .cc-main .profile-info-card span,
+    .cc-main .profile-option span,
+    .cc-main .profile-stat span,
+    .cc-main .home-stat span,
+    .cc-main .home-section-head p,
+    .cc-main .card :is(p,small,.t-sub){
+      color:#687168!important;
+    }
+    /* Replace bright white input fields with calm, readable warm-grey controls. */
+    .cc-main .input,
+    .cc-main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    .cc-main textarea,
+    .cc-main select,
+    .cc-main .discover-search .input,
+    .cc-main .discover-search:focus-within .input,
+    .cc-main .composer .input{
+      color:#29372f!important;
+      background:#deded3!important;
+      border:1px solid rgba(55,72,59,.24)!important;
+      color-scheme:light!important;
+      box-shadow:inset 0 1px 2px rgba(35,48,39,.06)!important;
+    }
+    .cc-main .input::placeholder,
+    .cc-main textarea::placeholder,
+    .cc-main .discover-search .input::placeholder,
+    .cc-main .composer .input::placeholder{
+      color:#788076!important;opacity:1!important;
+    }
+    .cc-main .input:focus,
+    .cc-main textarea:focus,
+    .cc-main select:focus,
+    .cc-main .discover-search:focus-within .input{
+      border-color:#8b7957!important;
+      outline:2px solid rgba(169,130,76,.18)!important;
+      outline-offset:1px!important;
+      box-shadow:0 0 0 3px rgba(169,130,76,.12)!important;
+    }
+    .cc-main .composer:not(.messenger-panel .composer){
+      background:linear-gradient(145deg,#e4e1d7,#d8d8cd)!important;
+      border-color:rgba(55,72,59,.2)!important;
+    }
+    /* Buttons: clear hierarchy instead of one repeated green treatment. */
+    .cc-main .btn-ghost,
+    .cc-main button.btn-ghost,
+    .cc-main .pill-toggle,
+    .cc-main .profile-link,
+    .cc-main .modal-close{
+      color:#465448!important;
+      background:linear-gradient(145deg,#e4e1d7,#d3d4c9)!important;
+      border:1px solid rgba(65,80,65,.22)!important;
+      box-shadow:0 2px 7px rgba(7,19,12,.07)!important;
+    }
+    .cc-main .btn-ghost:hover,
+    .cc-main .pill-toggle:hover,
+    .cc-main .profile-link:hover,
+    .cc-main .modal-close:hover{
+      color:#29372f!important;
+      background:#d0d3c6!important;
+      border-color:rgba(111,125,86,.48)!important;
+      transform:translateY(-1px);
+    }
+    .cc-main .btn-primary,
+    .cc-main button.btn-primary,
+    .cc-main .pill-toggle[aria-pressed="true"]{
+      color:#fffaf0!important;
+      background:linear-gradient(120deg,#3d5947 0%,#687751 68%,#8b7650 100%)!important;
+      border:1px solid rgba(203,185,142,.32)!important;
+      box-shadow:0 6px 16px rgba(24,42,29,.2)!important;
+    }
+    .cc-main .btn-primary:hover,
+    .cc-main button.btn-primary:hover{
+      filter:brightness(1.08);transform:translateY(-1px);
+      box-shadow:0 9px 20px rgba(24,42,29,.24)!important;
+    }
+    .cc-main button:not(.btn-primary):not(.btn-ghost):not(.thread-btn):not(.cc-side-nav button):not(.cc-side-create):not(.cc-side-logout):not(.bottom-nav button):not([data-call-start]):not([data-call-action]):not(.cc-notification-trigger):not(.cc-notification-close){
+      transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+    }
+    .cc-main .profile-progress{background:#c9cec2!important}
+    .cc-main .discover-details{background:#d8d9ce!important;border-color:rgba(55,72,59,.16)!important}
+    .cc-main .discover-result-count{background:#deded3!important;color:#405443!important;border-color:rgba(55,72,59,.2)!important}
+    .cc-main .discover-filters .pill-toggle{background:linear-gradient(145deg,#e4e1d7,#d5d6cb)!important;color:#465448!important}
+    .cc-main .discover-filters .pill-toggle[aria-pressed="true"]{background:linear-gradient(120deg,#3d5947,#687751)!important;color:#fffaf0!important}
+    .modal-box{background:linear-gradient(145deg,#e5e1d6,#d8d8cd)!important;border-color:rgba(55,72,59,.22)!important}
+    .modal-box :is(input,textarea,select){background:#d4d6cb!important;color:#29372f!important;border-color:rgba(55,72,59,.24)!important}
+    @media(prefers-reduced-motion:reduce){
+      .cc-main .btn-ghost:hover,.cc-main .pill-toggle:hover,.cc-main .profile-link:hover,
+      .cc-main .btn-primary:hover,.cc-main button.btn-primary:hover{transform:none!important}
+    }
+
     </style>
   </head>
   <body>
