@@ -1195,6 +1195,72 @@
 @media(max-width:760px){.profile-page-layout{grid-template-columns:1fr}.profile-page-aside{grid-row:1}.profile-page-identity{padding:0 1rem;gap:.75rem}.profile-page-avatar{width:84px;height:84px;flex-basis:84px;margin-top:8px}.profile-page-actions{padding:1rem}.profile-page-stats>div{min-width:95px}}
 @media(max-width:420px){.profile-page-name h1{font-size:1.25rem}.profile-page-meta{font-size:.72rem}.profile-detail-list>div{grid-template-columns:1fr;gap:.2rem}}
 
+/* Profile polish: preserve the existing palette, data and actions. */
+.cc-main .profile-page-hero,
+.cc-main .profile-page-stats>div,
+.cc-main .profile-page .profile-info-card {
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.cc-main .profile-page-hero { box-shadow:0 12px 34px rgba(0,0,0,.12); }
+.cc-main .profile-page .profile-cover-art {
+  background-image:linear-gradient(105deg,rgba(7,20,16,.68),rgba(7,20,16,.22)),var(--campus-background-image);
+  background-size:cover;
+  background-position:center 46%;
+}
+.cc-main .profile-page .profile-cover-art:after {
+  background:linear-gradient(0deg,rgba(7,20,16,.28),transparent 72%);
+}
+.cc-main .profile-page-identity { gap:1.15rem; }
+.cc-main .profile-page-avatar {
+  border:1px solid var(--border);
+  transition:transform .24s ease,box-shadow .24s ease;
+}
+.cc-main .profile-page-name { padding-bottom:.55rem; }
+.cc-main .profile-page-name h1 { letter-spacing:-.035em;line-height:1.12; }
+.cc-main .profile-page-actions { align-items:center;padding-top:.85rem; }
+.cc-main .profile-page-actions button,
+.cc-main .profile-page .profile-back-link,
+.cc-main .profile-post-card button,
+.cc-main .profile-page-aside button { transition:transform .18s ease,box-shadow .18s ease; }
+.cc-main .profile-page-actions button:hover,
+.cc-main .profile-page .profile-back-link:hover,
+.cc-main .profile-post-card button:hover,
+.cc-main .profile-page-aside button:hover { transform:translateY(-2px); }
+.cc-main .profile-page-stats { margin:.9rem 0 1.1rem; }
+.cc-main .profile-page-stats>div { min-height:72px;align-items:center;gap:.6rem; }
+.cc-main .profile-page-stats>div:hover { transform:translateY(-3px);box-shadow:0 9px 22px rgba(0,0,0,.1); }
+.cc-main .profile-page-stats strong { font-variant-numeric:tabular-nums; }
+.cc-main .profile-page-layout { gap:1.1rem; }
+.cc-main .profile-page-main,
+.cc-main .profile-page-aside { gap:1.1rem; }
+.cc-main .profile-page .profile-info-card { border-radius:1rem; }
+.cc-main .profile-page .profile-info-card:hover { border-color:var(--border);box-shadow:0 8px 24px rgba(0,0,0,.07); }
+.cc-main .profile-page .profile-info-card h2 { display:flex;align-items:center;gap:.5rem;letter-spacing:-.015em; }
+.cc-main .profile-detail-list>div { padding-bottom:.8rem; }
+.cc-main .profile-post-card { transition:transform .2s ease,border-color .2s ease,background .2s ease; }
+.cc-main .profile-post-card:hover { transform:translateY(-2px);border-color:var(--border); }
+.cc-main .profile-contact-row { border-radius:.65rem;padding:.7rem .55rem;transition:background .18s ease,transform .18s ease; }
+.cc-main .profile-contact-row:hover { transform:translateX(3px); }
+@media(max-width:760px) {
+  .cc-main .profile-page-stats { margin:.75rem 0 1rem; }
+  .cc-main .profile-page-stats>div { min-height:64px; }
+  .cc-main .profile-page .profile-cover-art { background-position:center; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cc-main .profile-page-hero,
+  .cc-main .profile-page-stats>div,
+  .cc-main .profile-page .profile-info-card,
+  .cc-main .profile-page-avatar,
+  .cc-main .profile-page-actions button,
+  .cc-main .profile-page .profile-back-link,
+  .cc-main .profile-post-card,
+  .cc-main .profile-contact-row { transition:none!important; }
+  .cc-main .profile-page-actions button:hover,
+  .cc-main .profile-page .profile-back-link:hover,
+  .cc-main .profile-post-card:hover,
+  .cc-main .profile-contact-row:hover,
+  .cc-main .profile-page-stats>div:hover { transform:none!important; }
+}
 
 /* CampusConnect supplied brand mark and collision-safe header */
 .cc-brand-mark{display:block;width:2.8rem;height:2.8rem;flex:0 0 2.8rem;overflow:hidden;border-radius:.9rem;background:#0b281f!important;box-shadow:0 7px 22px rgba(20,74,54,.32)!important}
