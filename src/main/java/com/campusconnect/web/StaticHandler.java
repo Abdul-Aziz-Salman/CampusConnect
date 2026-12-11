@@ -26,6 +26,7 @@ public class StaticHandler implements HttpHandler {
         FILES.put("/sw.js", new String[] {"sw.js", "text/javascript; charset=utf-8", NO_CACHE});
         FILES.put("/icon-192.png", new String[] {"icon-192.png", "image/png", ONE_DAY});
         FILES.put("/icon-512.png", new String[] {"icon-512.png", "image/png", ONE_DAY});
+        FILES.put("/assets/campusconnect-logo.webp", new String[] {"assets/campusconnect-logo.webp", "image/webp", ONE_DAY});
     }
 
     private final Path dir;
