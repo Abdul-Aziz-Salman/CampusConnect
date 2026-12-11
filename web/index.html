@@ -2918,7 +2918,13 @@ function homeHtml() {
         if (e.target && e.target.id === "auth-form") {
           e.preventDefault();
           pc.error = "";
-          pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name"), role: pc.roleChoice });
+          var password = document.getElementById("pc-pass").value;
+          if (pc.mode === "register" && password !== document.getElementById("pc-confirm-pass").value) {
+            pc.error = "Passwords do not match. Please enter the same password twice.";
+            render();
+            return;
+          }
+          pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: password, name: pcVal("pc-name"), role: pc.roleChoice });
         }
       });
       document.addEventListener("click", function (e) {
@@ -2996,6 +3002,7 @@ function homeHtml() {
           '<form id="auth-form"><input class="auth-field" id="pc-user" placeholder="Username" autocomplete="username" required maxlength="20" />' +
           (registering ? '<input class="auth-field" id="pc-name" placeholder="Your full name" autocomplete="name" required maxlength="80" />' : '') +
           '<input class="auth-field" id="pc-pass" type="password" placeholder="Password (at least 6 characters)" autocomplete="' + (registering ? 'new-password' : 'current-password') + '" required minlength="6" />' +
+          (registering ? '<input class="auth-field" id="pc-confirm-pass" type="password" placeholder="Confirm password" autocomplete="new-password" required minlength="6" />' : '') +
           '<button class="auth-submit" type="submit">' + (registering ? 'Create '+roleName.toLowerCase()+' account →' : 'Log in →') + '</button></form>' +
           '<button class="auth-switch" type="button" data-pc="mode">' + (registering ? 'Already have an account? Log in' : 'New to CampusConnect? Create an account') + '</button>' +
           (!registering ? '<button class="auth-switch" type="button" data-action="guest-login" style="margin-top:.5rem;color:#fff;font-weight:700">Continue as Guest →</button>' : '') + '</div></section>';
