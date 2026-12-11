@@ -1501,6 +1501,107 @@
  .cc-main .messenger-list .thread-btn,.cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row button,.cc-main .messenger-panel .composer-row [data-messenger-send]{transition:none}
 }
 
+
+/* Final messenger refinement: custom call glyphs + dark inbox contrast. */
+.cc-main .messenger-panel .thread-head [data-call-start="audio"],
+.cc-main .messenger-panel .thread-head [data-call-start="video"]{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+  border-radius:15px!important;display:inline-grid!important;place-items:center!important;
+  padding:0!important;position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 7px 20px rgba(0,0,0,.2)!important;
+  transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important;
+}
+.cc-main .messenger-panel .thread-head [data-call-start="audio"]{
+  color:#6cf0c2!important;background:linear-gradient(145deg,#123f3b,#126b59 58%,#16866b)!important;
+  border:1px solid rgba(103,240,195,.48)!important;
+}
+.cc-main .messenger-panel .thread-head [data-call-start="video"]{
+  color:#c0caff!important;background:linear-gradient(145deg,#252d60,#4146a0 58%,#555bd0)!important;
+  border:1px solid rgba(164,174,255,.5)!important;
+}
+.cc-main .messenger-panel .thread-head [data-call-start="audio"]::before,
+.cc-main .messenger-panel .thread-head [data-call-start="video"]::before{
+  content:"";position:absolute;inset:1px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(255,255,255,.13),transparent 55%);
+  pointer-events:none;
+}
+.cc-main .messenger-panel .thread-head .cc-call-icon{
+  width:21px;height:21px;display:block;fill:none;stroke:currentColor;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.22));position:relative;z-index:1;
+}
+.cc-main .messenger-panel .thread-head [data-call-start="audio"]:hover,
+.cc-main .messenger-panel .thread-head [data-call-start="video"]:hover{
+  transform:translateY(-3px) scale(1.045);filter:brightness(1.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px rgba(0,0,0,.28)!important;
+}
+.cc-main .messenger-panel .thread-head [data-call-start="audio"]:active,
+.cc-main .messenger-panel .thread-head [data-call-start="video"]:active{transform:scale(.94)}
+.cc-main .messenger-grid{
+  background:linear-gradient(145deg,#101b2b 0%,#142438 52%,#102b30 100%)!important;
+  border:1px solid rgba(116,166,183,.27)!important;
+  box-shadow:0 22px 55px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.045)!important;
+}
+.cc-main .messenger-list{
+  background:linear-gradient(180deg,rgba(18,31,48,.99),rgba(14,26,41,.99))!important;
+  border-right:1px solid rgba(133,167,190,.18)!important;
+}
+.cc-main .messenger-list ul{background:transparent!important}
+.cc-main .messenger-list li{background:transparent!important}
+.cc-main .messenger-list li + li{border-top:1px solid rgba(143,174,194,.11)!important}
+.cc-main .messenger-list .thread-btn{
+  background:rgba(255,255,255,.025)!important;border:1px solid transparent!important;
+  color:#e6f0f5!important;border-radius:15px!important;
+}
+.cc-main .messenger-list .thread-btn:hover{
+  background:linear-gradient(110deg,rgba(49,190,166,.12),rgba(102,116,211,.10))!important;
+  border-color:rgba(110,194,190,.2)!important;
+}
+.cc-main .messenger-list .thread-btn.active{
+  background:linear-gradient(110deg,rgba(31,157,143,.25),rgba(83,91,173,.22))!important;
+  border-color:rgba(87,203,190,.32)!important;
+  box-shadow:inset 3px 0 0 #53d8bd,0 8px 22px rgba(0,0,0,.18)!important;
+}
+.cc-main .messenger-list .thread-btn .t-title{color:#f0f7fa!important}
+.cc-main .messenger-list .thread-btn .t-sub,
+.cc-main .messenger-list .thread-btn .inbox-preview{color:#9db1c1!important}
+.cc-main .messenger-list .btn-ghost[data-pin-chat]{
+  color:#b9c9d5!important;background:rgba(255,255,255,.045)!important;
+  border:1px solid rgba(144,174,194,.14)!important;border-radius:11px!important;
+}
+.cc-main .messenger-panel{
+  background:linear-gradient(145deg,#142235 0%,#17283a 58%,#142d35 100%)!important;
+  color:#e7f0f5!important;
+}
+.cc-main .messenger-panel .thread-head{border-bottom-color:rgba(143,174,194,.19)!important}
+.cc-main .messenger-panel .thread-head .font-display{color:#f2f7fa!important}
+.cc-main .messenger-panel .thread-head p:last-child{color:#9db1c1!important}
+.cc-main .messenger-panel .msg-scroll{
+  background:linear-gradient(145deg,rgba(8,17,29,.62),rgba(15,31,43,.76))!important;
+  border-color:rgba(132,168,190,.19)!important;
+}
+.cc-main .messenger-panel .inbox-empty{
+  background:radial-gradient(ellipse at 50% 32%,rgba(55,207,181,.14),transparent 58%),linear-gradient(145deg,#172c3d,#172638)!important;
+  border:1px solid rgba(111,180,185,.24)!important;color:#b5c8d3!important;
+}
+.cc-main .messenger-panel .inbox-empty strong{color:#f0f7fa!important}
+.cc-main .messenger-panel .composer{border-top-color:rgba(143,174,194,.18)!important}
+.cc-main .messenger-panel .composer-row .input{
+  color:#eff7fa!important;background:rgba(8,19,32,.72)!important;
+  border:1px solid rgba(134,171,192,.25)!important;
+}
+.cc-main .messenger-panel .composer-row .input::placeholder{color:#8da5b5!important}
+.cc-main .messenger-panel .composer-row [data-attach-chat]{
+  color:#a9c5d1!important;background:rgba(255,255,255,.055)!important;
+  border:1px solid rgba(134,171,192,.2)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .cc-main .messenger-panel .thread-head [data-call-start="audio"],
+ .cc-main .messenger-panel .thread-head [data-call-start="video"]{transition:none!important}
+ .cc-main .messenger-panel .thread-head [data-call-start="audio"]:hover,
+ .cc-main .messenger-panel .thread-head [data-call-start="video"]:hover{transform:none}
+}
+
 </style>
   </head>
   <body>
@@ -2335,7 +2436,7 @@ function homeHtml() {
           return h;
         }
         h+='<div class="thread-panel messenger-panel'+(state.chatMobileOpen?'':' hide-mobile')+'">';
-        h+='<div class="thread-head"><button class="back-link" data-action="chat-back">← Back</button><div style="min-width:0;flex:1"><p class="font-display" style="margin:0;font-size:1rem;font-weight:800">'+esc(active.title)+'</p><p style="margin:0;font-size:.75rem;color:var(--dim)">'+esc(active.sub)+'</p></div>'+(active.kind==="dm"?'<button type="button" class="btn-ghost" data-call-start="audio" data-call-to="'+esc(active.thread.username)+'" title="Voice call">☎</button><button type="button" class="btn-ghost" data-call-start="video" data-call-to="'+esc(active.thread.username)+'" title="Video call">▣</button>':'')+(active.kind==="group"?'<button type="button" class="btn-ghost" data-action="open-group" data-id="'+active.project.id+'">Group details</button>':'')+'</div>';
+        h+='<div class="thread-head"><button class="back-link" data-action="chat-back">← Back</button><div style="min-width:0;flex:1"><p class="font-display" style="margin:0;font-size:1rem;font-weight:800">'+esc(active.title)+'</p><p style="margin:0;font-size:.75rem;color:var(--dim)">'+esc(active.sub)+'</p></div>'+(active.kind==="dm"?'<button type="button" class="btn-ghost" data-call-start="audio" data-call-to="'+esc(active.thread.username)+'" title="Audio call" aria-label="Audio call"><svg class="cc-call-icon cc-audio-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.2 3.8 9.5 3.3l2 4.8-2.1 1.5a14.2 14.2 0 0 0 5 5l1.5-2.1 4.8 2-.5 2.3a3 3 0 0 1-3.3 2.3A16.5 16.5 0 0 1 4.9 7.1a3 3 0 0 1 2.3-3.3Z"/></svg></button><button type="button" class="btn-ghost" data-call-start="video" data-call-to="'+esc(active.thread.username)+'" title="Video call" aria-label="Video call"><svg class="cc-call-icon cc-video-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.4"/><path d="m15.5 10 5-2.7v9.4l-5-2.7z"/></svg></button>':'')+(active.kind==="group"?'<button type="button" class="btn-ghost" data-action="open-group" data-id="'+active.project.id+'">Group details</button>':'')+'</div>';
         var msgs=active.kind==="public"?(pc.messenger.publicMessages||[]):active.kind==="group"?(active.project.messages||[]):(active.thread.messages||[]);
         h+='<div class="community-messages msg-scroll cc-chat-stream" id="chat-scroll" aria-live="polite">';
         if(!msgs.length) h+='<div class="card-empty">No messages yet. Start the conversation.</div>';
