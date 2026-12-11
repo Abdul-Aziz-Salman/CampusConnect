@@ -628,6 +628,17 @@
       .cc-topbar-status { display:flex; align-items:center; gap:.5rem; color:#8e9aba; font-size:.72rem; }
       .cc-status-dot { width:.45rem; height:.45rem; border-radius:50%; background:#43d6a0; box-shadow:0 0 0 4px rgba(67,214,160,.1); }
       .cc-topbar-user { color:#dce2fa; font-size:.82rem; font-weight:700; overflow-wrap:anywhere; }
+      .cc-notification-wrap{position:relative;flex:0 0 auto;margin-left:.15rem}
+      .cc-notification-trigger{position:relative;display:grid;place-items:center;width:2.55rem;height:2.55rem;padding:0;border:1px solid rgba(255,255,255,.13);border-radius:50%;background:rgba(255,255,255,.055);color:#f4f6ff;font-size:1.08rem;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+      .cc-notification-trigger:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28);transform:translateY(-1px)}
+      .cc-notification-badge{position:absolute;top:-.2rem;right:-.2rem;min-width:1.05rem;height:1.05rem;padding:0 .22rem;display:grid;place-items:center;border:2px solid #14251e;border-radius:999px;background:#e05252;color:#fff;font-size:.62rem;font-weight:900;line-height:1}
+      .cc-notification-panel{position:absolute;top:calc(100% + .65rem);right:0;z-index:500;width:min(22rem,calc(100vw - 2rem));max-height:min(70vh,34rem);overflow:auto;padding:.9rem;background:#14251e;border:1px solid rgba(220,230,220,.16);box-shadow:0 18px 55px rgba(0,0,0,.38);border-radius:1rem}
+      .cc-notification-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding-bottom:.55rem;border-bottom:1px solid var(--border)}
+      .cc-notification-close{width:2rem;height:2rem;border:0;border-radius:50%;background:rgba(255,255,255,.07);color:inherit;cursor:pointer}
+      .cc-notification-item{padding:.75rem 0;border-bottom:1px solid var(--border);display:flex;gap:.65rem;align-items:flex-start}
+      .cc-notification-unread-dot{width:8px;height:8px;border-radius:50%;background:#e05252;margin-top:.42rem;flex:0 0 auto}
+      @media(max-width:520px){.cc-notification-panel{right:-.2rem;width:min(22rem,calc(100vw - 1.2rem));max-height:65vh}.cc-notification-trigger{width:2.35rem;height:2.35rem}}
+
       .cc-guest-return{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f4f6ff;border-radius:999px;padding:.55rem .85rem;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap}.cc-guest-return:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.45)}@media(max-width:560px){.cc-guest-return{font-size:.7rem;padding:.45rem .6rem}.cc-topbar{gap:.45rem;flex-wrap:wrap}.cc-topbar-status{min-width:0;flex:1}}
       @media (min-width:901px) { .bottom-nav { display:none !important; } }
       @media (max-width:900px) { .cc-shell { display:block; min-height:0; } .cc-sidebar { display:none; } .cc-main { padding:1rem 1rem 7rem; } .cc-topbar { padding:.15rem 0 .85rem; } }
@@ -1849,20 +1860,19 @@ function homeHtml() {
         });
       }
       function maybeOpenNotifications() {
-        if(!pc.me || state.notificationsAutoShownUser===pc.me.username)return;
-        if(notificationUnreadCount()>0){state.notificationsOpen=true;state.notificationsAutoShownUser=pc.me.username;}
+        /* Notifications open only when the user clicks the bell. */
       }
       function notificationsHtml() {
         if(!state.notificationsOpen)return "";
         var items=notificationItems(), unread=items.filter(function(n){return !notificationIsRead(n.key);});
-        var h='<div data-notifications-backdrop style="position:fixed;inset:0;z-index:180;background:rgba(2,6,23,.45);display:flex;justify-content:flex-end;padding:1rem"><section class="card" role="dialog" aria-modal="true" aria-label="Notifications" style="width:min(100%,420px);max-height:88vh;overflow:auto;align-self:flex-start;padding:1rem"><div class="section-head"><div><h2 style="margin:0">Notifications</h2><p class="t-sub">'+unread.length+' unread</p></div><button type="button" class="btn-ghost" data-action="notifications-close" aria-label="Close notifications">✕</button></div>';
-        if(unread.length)h+='<button type="button" class="btn-ghost" data-action="notifications-mark-all" style="margin:.5rem 0">Mark all as read</button>';
-        if(!items.length)h+='<div class="card-empty" style="margin-top:1rem">You are all caught up.</div>';
+        var h='<section class="cc-notification-panel card" role="dialog" aria-label="Notifications"><div class="cc-notification-heading"><div><h2 style="margin:0">Notifications</h2><p class="t-sub">'+unread.length+' unread</p></div><button type="button" class="cc-notification-close" data-action="notifications-close" aria-label="Close notifications">✕</button></div>';
+        if(unread.length)h+='<button type="button" class="btn-ghost" data-action="notifications-mark-all" style="margin:.35rem 0 .55rem">Mark all as read</button>';
+        if(!items.length)h+='<div class="card-empty" style="margin-top:.65rem">You are all caught up.</div>';
         items.forEach(function(n){
           var read=notificationIsRead(n.key);
-          h+='<article style="padding:.8rem 0;border-top:1px solid var(--border);display:flex;gap:.65rem;align-items:flex-start"><span style="width:9px;height:9px;border-radius:50%;background:'+(read?'var(--dim)':'var(--accent)')+';margin-top:.45rem;flex:0 0 auto"></span><div style="min-width:0;flex:1"><strong>'+esc(n.title)+'</strong><p class="t-sub" style="margin:.2rem 0 .5rem">'+esc(n.detail)+'</p><button type="button" class="btn-ghost" data-action="notification-open" data-key="'+esc(n.key)+'" data-kind="'+esc(n.kind)+'" data-id="'+(n.id||'')+'" data-username="'+esc(n.username||'')+'">'+(read?'View':' '+n.label)+'</button></div></article>';
+          h+='<article class="cc-notification-item"><span class="cc-notification-unread-dot" style="opacity:'+(read?'.25':'1')+'"></span><div style="min-width:0;flex:1"><strong>'+esc(n.title)+'</strong><p class="t-sub" style="margin:.2rem 0 .5rem">'+esc(n.detail)+'</p><button type="button" class="btn-ghost" data-action="notification-open" data-key="'+esc(n.key)+'" data-kind="'+esc(n.kind)+'" data-id="'+(n.id||'')+'" data-username="'+esc(n.username||'')+'">'+(read?'View':n.label)+'</button></div></article>';
         });
-        return h+'</section></div>';
+        return h+'</section>';
       }
 
       function peopleHtml() {
@@ -3080,7 +3090,6 @@ function homeHtml() {
         else if (state.tab === "profile") h += profileHtml();
         else if (state.tab === "admin") h += adminHtml();
         h += profilePreviewHtml();
-        h += notificationsHtml();
 
         var chatUnreadCount = state.tab === "chat" ? 0 : ((pc.messenger.publicUnread||0) + (pc.messenger.directThreads||[]).reduce(function(n,t){return n+(t.unread||0);},0) + (pc.messenger.groupUnread||[]).reduce(function(n,t){return n+(t.count||0);},0));
         var notificationCount=notificationUnreadCount();
@@ -3088,7 +3097,7 @@ function homeHtml() {
         if (!pc.guest && pc.me && ["superadmin","admin","moderator"].indexOf(pc.me.privilege)>=0) sideItems.push(["admin","⚙","Admin panel"]);
         var sideNav = sideItems.map(function(item){var badgeCount=item[0]==="chat"?chatUnreadCount:item[0]==="people"?((pc.receivedRequests||[]).filter(function(u){return !notificationIsRead("connection:"+u);}).length):0;return '<button type="button" data-action="goto" data-tab="'+item[0]+'" aria-label="'+item[2]+'" title="'+item[2]+'"'+(state.tab===item[0]?' aria-current="page"':'')+'><span class="cc-side-icon" aria-hidden="true">'+item[1]+'</span><span>'+item[2]+'</span>'+(badgeCount>0?'<span class="nav-badge">'+badgeCount+'</span>':'')+'</button>';}).join("");
         var displayName = pc.guest ? "Guest" : (pc.me.name || pc.me.username || "Student");
-        app.innerHTML = '<div class="cc-shell cc-sidebar-collapsed"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-sidebar-collapse" data-action="toggle-sidebar-desktop" aria-label="Expand sidebar" title="Expand sidebar">☰</button><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="'+(pc.guest?'discover':'home')+'" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark"><img src="/assets/campusconnect-logo.webp" alt="CampusConnect" /></span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav>'+(pc.guest?'':'<button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button>')+'<div class="cc-sidebar-foot">'+(pc.guest?'Guest access · Read only':'Your campus community<br />Find collaborators. Build together.')+'</div>'+(pc.guest?'<button type="button" class="cc-side-logout" data-action="guest-exit"><span aria-hidden="true">↪</span><span>Sign in</span></button>':'<button type="button" class="cc-side-logout" data-action="account-settings"><span aria-hidden="true">⚙</span><span>Settings</span></button><button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button>')+'</aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>'+(pc.guest?'Browsing as':'Signed in as')+'</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div>'+(pc.guest?'<button type="button" class="cc-guest-return" data-action="guest-exit">↩ Sign in / Create account</button>':'<button type="button" class="btn-ghost" data-action="notifications-toggle" aria-label="Notifications" title="Notifications" style="position:relative;margin-left:.5rem">🔔 Notifications'+(notificationCount?'<span class="nav-badge" style="margin-left:.35rem">'+notificationCount+'</span>':'')+'</button>')+'</div>'+h+'</section></div>';
+        app.innerHTML = '<div class="cc-shell cc-sidebar-collapsed"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-sidebar-collapse" data-action="toggle-sidebar-desktop" aria-label="Expand sidebar" title="Expand sidebar">☰</button><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="'+(pc.guest?'discover':'home')+'" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark"><img src="/assets/campusconnect-logo.webp" alt="CampusConnect" /></span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav>'+(pc.guest?'':'<button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button>')+'<div class="cc-sidebar-foot">'+(pc.guest?'Guest access · Read only':'Your campus community<br />Find collaborators. Build together.')+'</div>'+(pc.guest?'<button type="button" class="cc-side-logout" data-action="guest-exit"><span aria-hidden="true">↪</span><span>Sign in</span></button>':'<button type="button" class="cc-side-logout" data-action="account-settings"><span aria-hidden="true">⚙</span><span>Settings</span></button><button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button>')+'</aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>'+(pc.guest?'Browsing as':'Signed in as')+'</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div>'+(pc.guest?'<button type="button" class="cc-guest-return" data-action="guest-exit">↩ Sign in / Create account</button>':'<div class="cc-notification-wrap"><button type="button" class="cc-notification-trigger" data-action="notifications-toggle" aria-label="Notifications" title="Notifications"><span aria-hidden="true">🔔</span>'+(notificationCount?'<span class="cc-notification-badge">'+(notificationCount>9?'9+':notificationCount)+'</span>':'')+'</button>'+notificationsHtml()+'</div>')+'</div>'+h+'</section></div>';
         ccCallMedia();
         var mainView = app.querySelector(".cc-main");
         if (mainView && state.navTransition) { mainView.classList.add("cc-page-enter"); state.navTransition = false; }
@@ -3130,7 +3139,7 @@ function homeHtml() {
         }
       }, true);
       document.addEventListener("click", function (e) {
-        if(e.target&&e.target.hasAttribute&&e.target.hasAttribute("data-notifications-backdrop")){state.notificationsOpen=false;render();return;}
+        if(state.notificationsOpen && !(e.target.closest && e.target.closest(".cc-notification-wrap"))){state.notificationsOpen=false;render();return;}
         var el = e.target.closest('[data-action="dismiss-error"]');
         if (el) { state.actionError = ""; render(); }
       });
