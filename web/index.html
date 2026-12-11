@@ -2862,6 +2862,7 @@ function homeHtml() {
         pc.sig = sig; var hadAccount = !!pc.me, previousUsername=pc.me&&pc.me.username; pc.me = s.me; if(hadAccount && !pc.me) { pc.roleChoice = null; state.notificationsAutoShownUser=null; state.notificationsOpen=false; state.adminData=null; state.peopleManageUser=null; } if(pc.me&&previousUsername&&previousUsername!==pc.me.username){state.notificationsAutoShownUser=null;state.notificationsOpen=false;state.adminData=null;state.peopleManageUser=null;} try { state.pinnedChatKeys = JSON.parse(localStorage.getItem("cc-pinned-" + (pc.me && pc.me.username || "guest")) || "[]"); } catch (err) { state.pinnedChatKeys = []; } pc.profile = s.profile || null; pc.projects = s.projects; pc.savedPostIds = s.savedPostIds || []; pc.connections = s.connections || []; pc.sentRequests = s.sentRequests || []; pc.receivedRequests = s.receivedRequests || [];
         maybeOpenNotifications();
         render();
+        if (window.ccMaybeStartFirstVisitTour) window.ccMaybeStartFirstVisitTour();
       }
       function pcLoad() { apiCall("GET", "/api/projects").then(function (s) { pcApply(s); if (pc.me) pcMessengerLoad(); }).catch(function () { pc.loaded = true; pc.error = "Could not connect to the sign-in service."; render(); }); }
       function enterGuestMode() {
@@ -3174,7 +3175,12 @@ function homeHtml() {
   document.getElementById("cc-ob-skip").addEventListener("click",finish);
   document.addEventListener("click",function(e){var b=e.target.closest('[data-action="take-tour"]');if(!b)return;index=0;root.hidden=false;document.body.classList.add("cc-onboarding-open");draw();});
   document.addEventListener("keydown",function(e){if(root.hidden)return;if(e.key==="ArrowRight"&&index<4){index++;draw()}if(e.key==="ArrowLeft"&&index>0){index--;draw()}});
-  /* The tour is user-initiated from the login screen; never auto-open on page load or after sign-in. */
+  /* Auto-open once for a first-time signed-out visitor, after account status is known. */
+  window.ccMaybeStartFirstVisitTour=function(){
+    if(!pc.loaded || pc.me || pc.guest || !root.hidden)return;
+    try{if(localStorage.getItem(key)==="1")return;}catch(e){}
+    index=0;root.hidden=false;document.body.classList.add("cc-onboarding-open");draw();
+  };
 })();
     </script>
   </body>
