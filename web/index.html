@@ -2655,14 +2655,16 @@ function homeHtml() {
           case "admin-suspend":
           case "admin-restore": {
             var suspending=action==="admin-suspend";
-            if(!window.confirm(suspending?"Suspend this account? They will be logged out and blocked from signing in.":"Restore this account's access?"))break;
-            apiCall("POST",suspending?"/api/admin/suspend":"/api/admin/restore",{username:el.getAttribute("data-username")})
+            var suspendDays=7;
+            if(suspending){var daysSelect=document.querySelector('[data-suspend-days="'+el.getAttribute("data-username")+'"]');if(daysSelect)suspendDays=Number(daysSelect.value)||7;}
+            if(!window.confirm(suspending?"Suspend this account for "+suspendDays+" day(s)? They will be logged out and blocked from signing in.":"Restore this account's access?"))break;
+            apiCall("POST",suspending?"/api/admin/suspend":"/api/admin/restore",{username:el.getAttribute("data-username"),days:suspendDays})
               .then(function(data){state.adminData=data;render();pcMessengerLoad();})
               .catch(function(err){state.actionError=err.message;render();});
             break;
           }
           case "admin-delete-user":
-            if(!window.confirm("Permanently delete this account and its associated profile, posts, messages and group memberships? This cannot be undone."))break;
+            if(!window.confirm("Permanently delete this member and their associated profile, posts, messages and group memberships? This cannot be undone."))break;
             apiCall("POST","/api/admin/delete-user",{username:el.getAttribute("data-username")})
               .then(function(data){state.adminData=data;state.peopleManageUser=null;render();pcProjectsRefresh();pcMessengerLoad();})
               .catch(function(err){state.actionError=err.message;render();});
@@ -3069,6 +3071,22 @@ function homeHtml() {
           h+='<div style="display:flex;align-items:center;gap:.75rem;padding:.8rem 0;border-top:1px solid var(--border);flex-wrap:wrap">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub"><button type="button" data-profile-preview="'+esc(u.username)+'" style="border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:750;cursor:pointer">@'+esc(u.username)+'</button></div></div><span class="chip">'+esc(u.privilege)+(u.suspended?' · suspended':' · active')+'</span>';
           if(canEdit){
             h+='<div style="display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;width:100%;padding-left:calc(44px + .75rem)"><select class="input" style="max-width:170px" data-admin-role="'+esc(u.username)+'"><option value="user"'+(u.privilege==="user"?' selected':'')+'>Regular user</option><option value="moderator"'+(u.privilege==="moderator"?' selected':'')+'>Moderator</option><option value="admin"'+(u.privilege==="admin"?' selected':'')+'>Admin</option>'+(isRoot?'<option value="superadmin"'+(u.privilege==="superadmin"?' selected':'')+'>Super Admin</option>':'')+'</select><button type="button" class="btn-primary" data-action="admin-set-role" data-username="'+esc(u.username)+'">Save role</button><button type="button" class="btn-ghost" data-action="'+(u.suspended?'admin-restore':'admin-suspend')+'" data-username="'+esc(u.username)+'">'+(u.suspended?'Restore':'Suspend')+'</button><button type="button" class="btn-danger" data-action="admin-delete-user" data-username="'+esc(u.username)+'">Delete</button></div>';
+          }
+          h+='</div>';
+        });
+        h+='</section><section class="card" style="padding:1rem;margin-top:1rem"><div class="section-head"><div><h3>All members</h3><p class="t-sub">'+data.users.length+' registered accounts · Member ID is the username</p></div></div>';
+        data.users.forEach(function(u){
+          if(u.privilege!=="user" && level!=="superadmin") return;
+          var isMe=!!(pc.me&&pc.me.username===u.username);
+          var canManage=!isMe && (level==="superadmin" || (level==="admin" && u.privilege==="user")) && u.privilege!=="superadmin";
+          var avatar=u.avatar?'<img src="'+esc(u.avatar)+'" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">':avatarHtml(u.name||u.username,40);
+          var status=u.suspended?'<span class="chip" style="color:#ffb4a9">Suspended'+(u.suspendedUntil&&u.suspendedUntil!==9223372036854775807?' · until '+new Date(u.suspendedUntil).toLocaleDateString():'')+'</span>':'<span class="chip">Active</span>';
+          h+='<div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.8rem 0;border-top:1px solid var(--border)">'+avatar+'<div style="min-width:0;flex:1"><strong>'+esc(u.name||u.username)+'</strong><div class="t-sub">Member ID: <b>@'+esc(u.username)+'</b> · '+esc(u.role)+' · '+esc(u.privilege)+'</div></div>'+status;
+          if(canManage){
+            h+='<div style="display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;width:100%;padding-left:calc(40px + .7rem)">';
+            if(u.suspended) h+='<button type="button" class="btn-ghost" data-action="admin-restore" data-username="'+esc(u.username)+'">Restore</button>';
+            else h+='<select class="input" style="max-width:125px" data-suspend-days="'+esc(u.username)+'"><option value="1">1 day</option><option value="3">3 days</option><option value="7" selected>7 days</option><option value="15">15 days</option><option value="30">30 days</option></select><button type="button" class="btn-ghost" data-action="admin-suspend" data-username="'+esc(u.username)+'">Suspend</button>';
+            h+='<button type="button" class="btn-danger" data-action="admin-delete-user" data-username="'+esc(u.username)+'">Delete member</button></div>';
           }
           h+='</div>';
         });
