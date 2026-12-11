@@ -64,7 +64,7 @@ function render(){
  if(!s.team){
   document.getElementById('main').innerHTML=`<section class="content"><div class="kicker">${s.k}</div><h1>${s.title}</h1><p>${s.desc}</p><div class="pills">${s.pills.map(x=>`<span class="pill">${x}</span>`).join('')}</div></section>`;
  }else{
-  document.getElementById('main').innerHTML=`<section class="teamlayout"><div class="teamcopy"><div class="kicker">${s.k}</div><h1>${s.title}<br><em>One Connected Campus.</em></h1><p>${s.desc}</p><div class="note">Proudly built by our team.</div></div><div class="team">${people.map((p,i)=>`<div class="person"><img src="${p}" alt="Team member ${i+1}"><b>${['Ayman Kabir Mimosha','Jayed Hosen','Abdul Aziz Salman'][i]}</b><small>${['Team member','Team member'][i]}</small></div>`).join('')}</div></section>`;
+  document.getElementById('main').innerHTML=`<section class="teamlayout"><div class="teamcopy"><div class="kicker">${s.k}</div><h1>${s.title}<br><em>One Connected Campus.</em></h1><p>${s.desc}</p><div class="note">Proudly built by our team.</div></div><div class="team">${people.map((p,i)=>`<div class="person"><img src="${p}" alt="Team member ${i+1}"><b>${['Ayman Kabir Mimosha','Jayed Hosen','Abdul Aziz Salman'][i]}</b><small>${['Team Member','Team Member','Team Member'][i]}</small></div>`).join('')}</div></section>`;
  }
  document.getElementById('main').style.animation='none';void document.getElementById('main').offsetWidth;document.getElementById('main').style.animation='enter .5s ease both';
 }
