@@ -1261,6 +1261,66 @@
 #cc-onboarding{display:block;overflow:hidden;padding:0;background:#061b14}
 #cc-onboarding[hidden]{display:none}
 #cc-onboarding-frame{display:block;width:100%;height:100%;min-height:100%;border:0}
+
+/* Navigation-only polish: preserve the existing palette and campus background. */
+.cc-side-nav { gap:.48rem; }
+.cc-side-nav button {
+  position:relative;
+  min-height:3rem;
+  padding-inline:.82rem;
+  transform:translateZ(0);
+  transition:transform .26s cubic-bezier(.2,.8,.2,1),box-shadow .26s ease,background-color .26s ease,border-color .26s ease;
+}
+.cc-side-nav button:hover { transform:translateX(3px) translateY(-1px); }
+.cc-side-nav button:active { transform:translateX(1px) scale(.975); }
+.cc-side-icon,.cc-side-create-icon,.cc-action-icon {
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 1.45rem;
+  width:1.45rem;
+  height:1.45rem;
+  line-height:1;
+}
+.cc-side-icon svg,.cc-side-create-icon svg,.cc-action-icon svg {
+  display:block;
+  width:1.28rem;
+  height:1.28rem;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.75;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.cc-side-nav button:hover .cc-side-icon { transform:scale(1.1); }
+.cc-side-nav button[aria-current="page"] .cc-side-icon { animation:cc-nav-icon-in .32s cubic-bezier(.2,.8,.2,1) both; }
+.cc-side-icon { transition:transform .24s cubic-bezier(.2,.8,.2,1); }
+.cc-side-create {
+  min-height:3rem;
+  justify-content:flex-start;
+  transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s ease,filter .24s ease;
+}
+.cc-side-create:hover { transform:translateY(-2px); }
+.cc-side-create:active { transform:translateY(0) scale(.98); }
+.cc-side-create-icon svg { width:1.18rem;height:1.18rem;stroke-width:2.2; }
+.cc-side-logout { min-height:2.85rem; }
+.cc-side-logout:hover .cc-action-icon { transform:translateX(2px); }
+.cc-action-icon { transition:transform .22s ease; }
+.cc-sidebar-collapse,.cc-mobile-menu { transition:transform .22s ease,box-shadow .22s ease; }
+.cc-sidebar-collapse:active,.cc-mobile-menu:active { transform:scale(.94); }
+@keyframes cc-nav-icon-in {
+  0% { transform:scale(.72) rotate(-8deg); }
+  70% { transform:scale(1.12) rotate(3deg); }
+  100% { transform:scale(1) rotate(0); }
+}
+@media(max-width:900px) {
+  .cc-side-nav button { min-height:3.05rem; }
+  .cc-side-nav button:hover { transform:translateX(2px); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cc-side-nav button,.cc-side-icon,.cc-side-create,.cc-side-logout,.cc-action-icon,.cc-sidebar-collapse,.cc-mobile-menu { transition:none!important;animation:none!important; }
+  .cc-side-nav button:hover,.cc-side-create:hover,.cc-side-logout:hover { transform:none!important; }
+}
+
 </style>
   </head>
   <body>
@@ -3173,11 +3233,11 @@ function homeHtml() {
 
         var chatUnreadCount = state.tab === "chat" ? 0 : ((pc.messenger.publicUnread||0) + (pc.messenger.directThreads||[]).reduce(function(n,t){return n+(t.unread||0);},0) + (pc.messenger.groupUnread||[]).reduce(function(n,t){return n+(t.count||0);},0));
         var notificationCount=notificationUnreadCount();
-        var sideItems = pc.guest ? [["discover","⌕","Discover"]] : [["home","⌂","Home"],["discover","⌕","Discover"],["people","♧","People"],["chat","◌","Chat"],["activity","✦","Activity"],["profile","◎","Profile"]];
-        if (!pc.guest && pc.me && ["superadmin","admin","moderator"].indexOf(pc.me.privilege)>=0) sideItems.push(["admin","⚙","Admin panel"]);
+        var navIcons={home:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>',discover:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>',people:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.2A5.3 5.3 0 0 1 7.8 13.5h2.4a5.3 5.3 0 0 1 5.3 5.3V20M16 4.8a3.5 3.5 0 0 1 0 6.7M18 14a5 5 0 0 1 3.5 4.8V20"/></svg>',chat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.8-4.2A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01"/></svg>',activity:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.2 9l6.5 2.5-6.5 2.2-2.2 6.5-2.3-6.5-6.4-2.2L9.7 9z"/></svg>',profile:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>',admin:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 14 5.2l3-.2.9 2.9 2.6 1.5-.8 2.9.8 2.9-2.6 1.5-.9 2.9-3-.2L12 21l-2-2.2-3 .2-.9-2.9-2.6-1.5.8-2.9-.8-2.9 2.6-1.5.9-2.9 3 .2z"/><circle cx="12" cy="12" r="3"/></svg>'};\n        var sideItems = pc.guest ? [["discover",navIcons.discover,"Discover"]] : [["home",navIcons.home,"Home"],["discover",navIcons.discover,"Discover"],["people",navIcons.people,"People"],["chat",navIcons.chat,"Chat"],["activity",navIcons.activity,"Activity"],["profile",navIcons.profile,"Profile"]];
+        if (!pc.guest && pc.me && ["superadmin","admin","moderator"].indexOf(pc.me.privilege)>=0) sideItems.push(["admin",navIcons.admin,"Admin panel"]);
         var sideNav = sideItems.map(function(item){var badgeCount=item[0]==="chat"?chatUnreadCount:item[0]==="people"?((pc.receivedRequests||[]).filter(function(u){return !notificationIsRead("connection:"+u);}).length):0;return '<button type="button" data-action="goto" data-tab="'+item[0]+'" aria-label="'+item[2]+'" title="'+item[2]+'"'+(state.tab===item[0]?' aria-current="page"':'')+'><span class="cc-side-icon" aria-hidden="true">'+item[1]+'</span><span>'+item[2]+'</span>'+(badgeCount>0?'<span class="nav-badge">'+badgeCount+'</span>':'')+'</button>';}).join("");
         var displayName = pc.guest ? "Guest" : (pc.me.name || pc.me.username || "Student");
-        app.innerHTML = '<div class="cc-shell cc-sidebar-collapsed"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-sidebar-collapse" data-action="toggle-sidebar-desktop" aria-label="Expand sidebar" title="Expand sidebar">☰</button><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="'+(pc.guest?'discover':'home')+'" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark"><img src="/assets/campusconnect-logo.webp" alt="CampusConnect" /></span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav>'+(pc.guest?'':'<button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true">＋</span><span class="cc-side-create-label">Create a post</span></button>')+'<div class="cc-sidebar-foot">'+(pc.guest?'Guest access · Read only':'Your campus community<br />Find collaborators. Build together.')+'</div>'+(pc.guest?'<button type="button" class="cc-side-logout" data-action="guest-exit"><span aria-hidden="true">↪</span><span>Sign in</span></button>':'<button type="button" class="cc-side-logout" data-action="account-settings"><span aria-hidden="true">⚙</span><span>Settings</span></button><button type="button" class="cc-side-logout" data-pc="logout"><span aria-hidden="true">↪</span><span>Log out</span></button>')+'</aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>'+(pc.guest?'Browsing as':'Signed in as')+'</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div>'+(pc.guest?'<button type="button" class="cc-guest-return" data-action="guest-exit">↩ Sign in / Create account</button>':'<div class="cc-notification-wrap"><button type="button" class="cc-notification-trigger" data-action="notifications-toggle" aria-label="Notifications" title="Notifications"><span aria-hidden="true">🔔</span>'+(notificationCount?'<span class="cc-notification-badge'+(notificationCount>9?' is-multiple':'')+'">'+(notificationCount>9?'9+':notificationCount)+'</span>':'')+'</button>'+notificationsHtml()+'</div>')+'</div>'+h+'</section></div>';
+        app.innerHTML = '<div class="cc-shell cc-sidebar-collapsed"><aside class="cc-sidebar" aria-label="Main navigation"><button type="button" class="cc-sidebar-collapse" data-action="toggle-sidebar-desktop" aria-label="Expand sidebar" title="Expand sidebar">☰</button><button type="button" class="cc-brand cc-brand-home" data-action="goto" data-tab="'+(pc.guest?'discover':'home')+'" aria-label="Go to Home" title="Go to Home"><span class="cc-brand-mark"><img src="/assets/campusconnect-logo.webp" alt="CampusConnect" /></span><span class="cc-brand-copy"><span class="cc-brand-name">CampusConnect</span><span class="cc-brand-tag">Connect · Collaborate · Grow</span></span></button><div class="cc-nav-label">Workspace</div><nav class="cc-side-nav" aria-label="Main navigation">'+sideNav+'</nav>'+(pc.guest?'':'<button type="button" class="cc-side-create" data-action="open-post-form" aria-label="Create a post" title="Create a post"><span class="cc-side-create-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="cc-side-create-label">Create a post</span></button>')+'<div class="cc-sidebar-foot">'+(pc.guest?'Guest access · Read only':'Your campus community<br />Find collaborators. Build together.')+'</div>'+(pc.guest?'<button type="button" class="cc-side-logout" data-action="guest-exit"><span class="cc-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span><span>Sign in</span></button>':'<button type="button" class="cc-side-logout" data-action="account-settings"><span class="cc-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 0 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 0 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 0 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg></span><span>Settings</span></button><button type="button" class="cc-side-logout" data-pc="logout"><span class="cc-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></span><span>Log out</span></button>')+'</aside><button type="button" class="cc-mobile-scrim" data-action="close-mobile-sidebar" aria-label="Close navigation"></button><section class="cc-main"><div class="cc-topbar"><button type="button" class="cc-mobile-menu" data-action="toggle-sidebar" aria-label="Open navigation" title="Open navigation"><span aria-hidden="true">☰</span></button><span class="cc-topbar-kicker">Campus workspace</span><div class="cc-topbar-status"><span class="cc-status-dot" aria-hidden="true"></span><span>'+(pc.guest?'Browsing as':'Signed in as')+'</span><span class="cc-topbar-user">'+esc(displayName)+'</span></div>'+(pc.guest?'<button type="button" class="cc-guest-return" data-action="guest-exit">↩ Sign in / Create account</button>':'<div class="cc-notification-wrap"><button type="button" class="cc-notification-trigger" data-action="notifications-toggle" aria-label="Notifications" title="Notifications"><span aria-hidden="true">🔔</span>'+(notificationCount?'<span class="cc-notification-badge'+(notificationCount>9?' is-multiple':'')+'">'+(notificationCount>9?'9+':notificationCount)+'</span>':'')+'</button>'+notificationsHtml()+'</div>')+'</div>'+h+'</section></div>';
         ccCallMedia();
         var mainView = app.querySelector(".cc-main");
         if (mainView && state.navTransition) { mainView.classList.add("cc-page-enter"); state.navTransition = false; }
