@@ -540,6 +540,12 @@
       .messenger-list li { list-style:none; }
       .messenger-list .thread-btn { display:flex; width:100%; align-items:center; gap:.75rem; text-align:left; border-radius:.9rem; padding:.8rem; transition:background .2s, transform .2s; }
       .messenger-list .thread-btn:hover { background:var(--surface-alt); transform:translateX(2px); }
+      .messenger-list li > div{display:flex;align-items:center;gap:.45rem}
+      .messenger-list .thread-btn{align-items:center;min-height:76px;box-sizing:border-box}
+      .messenger-list .thread-btn > button{line-height:0}
+      .messenger-list .thread-btn .cc-chat-avatar{display:block;vertical-align:middle}
+      .messenger-list li > div > [data-pin-chat]{flex:0 0 auto;align-self:center;min-width:2.5rem;min-height:2.5rem;display:grid;place-items:center;padding:.45rem}
+
       .inbox-avatar { width:44px; height:44px; flex:0 0 44px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,#6558ed,#20b8d1); color:white; font-weight:900; font-size:1.1rem; }
       .inbox-preview { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--dim); font-size:.75rem; margin-top:.15rem; }
       .inbox-empty { padding:1.25rem; color:var(--dim); line-height:1.6; }
@@ -2774,6 +2780,8 @@ function homeHtml() {
         }
         var postFilter=e.target.closest("[data-profile-post-filter]");
         if(postFilter){state.profilePreviewFilter=postFilter.getAttribute("data-profile-post-filter");render();return;}
+        var photoClose=e.target.closest('[data-action="profile-photo-close"]');
+        if(photoClose){state.profilePhotoSrc="";render();return;}
         var photo=e.target.closest("[data-profile-photo]");
         if(photo){state.profilePhotoSrc=photo.getAttribute("data-profile-photo");render();return;}
         var preview=e.target.closest("[data-profile-preview]");
