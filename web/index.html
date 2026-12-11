@@ -1387,6 +1387,58 @@
   .cc-side-nav button:hover,.cc-side-create:hover,.cc-side-logout:hover { transform:none!important; }
 }
 
+
+/* CampusConnect chat polish — visual-only; messenger functionality is unchanged. */
+.cc-main .tab-panel[aria-label="Messenger inbox"] > .section-head{align-items:center;gap:1rem;margin-bottom:.25rem}
+.cc-main .tab-panel[aria-label="Messenger inbox"] > .section-head h2{margin:0;letter-spacing:-.025em}
+.cc-main .tab-panel[aria-label="Messenger inbox"] > .section-head .count{border:1px solid var(--border);border-radius:999px;padding:.4rem .75rem;background:var(--surface);white-space:nowrap}
+.cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row{align-items:center;padding:.25rem;border:1px solid var(--border);border-radius:1rem;background:var(--surface);width:max-content;max-width:100%}
+.cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row button{min-height:40px;border-radius:.75rem;padding:.55rem .9rem;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
+.cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row button:hover{transform:translateY(-1px)}
+.cc-main .messenger-grid{grid-template-columns:minmax(265px,330px) minmax(0,1fr);min-height:610px;border-color:color-mix(in srgb,var(--border) 82%,var(--accent));border-radius:1.35rem;box-shadow:0 18px 48px rgba(0,0,0,.14);background:var(--surface)}
+.cc-main .messenger-list{max-height:680px;background:color-mix(in srgb,var(--surface) 92%,var(--surface-alt));scrollbar-width:thin}
+.cc-main .messenger-list ul{padding:.65rem}
+.cc-main .messenger-list li + li{border-top:1px solid color-mix(in srgb,var(--border) 72%,transparent)}
+.cc-main .messenger-list li > div{gap:.35rem;padding:.2rem 0}
+.cc-main .messenger-list .thread-btn{min-height:82px;padding:.8rem .75rem;border:1px solid transparent;border-radius:1rem;gap:.8rem;background:transparent;transition:background .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.cc-main .messenger-list .thread-btn:hover{background:var(--surface-alt);border-color:var(--border);transform:translateX(2px)}
+.cc-main .messenger-list .thread-btn.active{background:color-mix(in srgb,var(--sage) 76%,var(--surface));border-color:color-mix(in srgb,var(--accent) 42%,var(--border));box-shadow:inset 3px 0 0 var(--accent)}
+.cc-main .messenger-list .thread-btn .t-title{font-size:.9rem}
+.cc-main .messenger-list .thread-btn .t-sub{margin-top:.12rem}
+.cc-main .messenger-list .inbox-preview{margin-top:.22rem}
+.cc-main .messenger-list .cc-chat-avatar,.cc-main .messenger-list .inbox-avatar{outline:2px solid color-mix(in srgb,var(--accent) 24%,transparent);outline-offset:2px}
+.cc-main .messenger-list [data-pin-chat]{min-width:34px;min-height:34px;padding:.35rem;border-radius:.7rem;color:var(--text)}
+.cc-main .messenger-panel{min-height:610px;padding:1.1rem;background:var(--surface)}
+.cc-main .messenger-panel .thread-head{min-height:62px;align-items:center;gap:.7rem;padding:0 .15rem 1rem;border-bottom-color:var(--border)}
+.cc-main .messenger-panel .thread-head .btn-ghost{min-width:38px;min-height:38px;border-radius:.75rem;display:inline-grid;place-items:center}
+.cc-main .messenger-panel .msg-scroll{flex:1;min-height:300px;max-height:520px;margin:.85rem 0;padding:1rem;border:1px solid var(--border);border-radius:1.1rem;background:color-mix(in srgb,var(--surface-alt) 52%,transparent);scrollbar-width:thin;overscroll-behavior:contain}
+.cc-main .cc-chat-message{max-width:min(88%,680px);gap:.65rem}
+.cc-main .cc-chat-avatar{border-color:color-mix(in srgb,var(--accent) 68%,var(--border))}
+.cc-main .cc-chat-bubble{border:1px solid var(--border);border-radius:1.05rem 1.05rem 1.05rem .35rem;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.10);padding:.75rem .95rem}
+.cc-main .cc-chat-message.mine .cc-chat-bubble{border-color:color-mix(in srgb,var(--accent) 48%,var(--border));border-radius:1.05rem 1.05rem .35rem 1.05rem;background:color-mix(in srgb,var(--sage) 72%,var(--surface));color:var(--text)}
+.cc-main .cc-chat-sender,.cc-main .cc-chat-message.mine .cc-chat-sender{color:var(--text);opacity:.82}
+.cc-main .cc-chat-bubble time{color:var(--dim)}
+.cc-main .messenger-panel .composer{margin-top:auto;padding:.85rem 0 0;border-top:1px solid var(--border)}
+.cc-main .messenger-panel .composer-row{align-items:center;gap:.55rem}
+.cc-main .messenger-panel .composer-row .input{min-height:46px;border-radius:999px;padding:.7rem 1rem;background:var(--surface-alt)}
+.cc-main .messenger-panel .composer-row [data-attach-chat]{width:42px;height:42px;flex:0 0 42px;border-radius:50%;font-size:1.25rem}
+.cc-main .messenger-panel .composer-row [data-messenger-send]{min-height:44px;min-width:76px;border-radius:999px;padding:.65rem 1.1rem;transition:transform .18s ease,box-shadow .18s ease}
+.cc-main .messenger-panel .composer-row [data-messenger-send]:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.16)}
+.cc-main .messenger-panel .inbox-empty{flex:1;border:1px dashed var(--border);border-radius:1rem;background:var(--surface-alt)}
+@media(max-width:700px){
+ .cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row{width:100%}
+ .cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row button{flex:1;padding:.5rem .55rem}
+ .cc-main .messenger-grid{min-height:480px;border-radius:1.1rem}
+ .cc-main .messenger-list{max-height:560px}
+ .cc-main .messenger-panel{min-height:480px;padding:.85rem}
+ .cc-main .messenger-panel .msg-scroll{min-height:280px;padding:.8rem}
+ .cc-main .cc-chat-message{max-width:94%}
+ .cc-main .cc-chat-bubble{max-width:calc(100vw - 130px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .cc-main .messenger-list .thread-btn,.cc-main .tab-panel[aria-label="Messenger inbox"] > .chip-row button,.cc-main .messenger-panel .composer-row [data-messenger-send]{transition:none}
+}
+
 </style>
   </head>
   <body>
