@@ -1502,98 +1502,136 @@
 }
 
 
-/* Final messenger refinement: custom call glyphs + dark inbox contrast. */
+/* CampusConnect inbox — forest green + warm brass, matching the site's final theme. */
+.cc-main .messenger-grid{
+  background:linear-gradient(145deg,rgba(23,39,30,.97),rgba(29,48,36,.97) 58%,rgba(35,47,36,.97))!important;
+  border:1px solid rgba(174,190,151,.22)!important;
+  box-shadow:0 20px 48px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+.cc-main .messenger-list{
+  background:linear-gradient(180deg,rgba(22,39,30,.99),rgba(19,33,26,.99))!important;
+  border-right:1px solid rgba(174,190,151,.18)!important;
+}
+.cc-main .messenger-list ul,.cc-main .messenger-list li{background:transparent!important}
+.cc-main .messenger-list li+li{border-top:1px solid rgba(190,195,160,.11)!important}
+.cc-main .messenger-list .thread-btn{
+  color:#f1f0e7!important;background:rgba(255,255,255,.025)!important;
+  border:1px solid transparent!important;border-radius:15px!important;
+}
+.cc-main .messenger-list .thread-btn:hover{
+  background:linear-gradient(110deg,rgba(83,125,87,.2),rgba(169,130,76,.09))!important;
+  border-color:rgba(150,174,128,.22)!important;
+}
+.cc-main .messenger-list .thread-btn.active{
+  color:#fffaf0!important;
+  background:linear-gradient(110deg,rgba(69,111,76,.42),rgba(119,103,67,.2))!important;
+  border-color:rgba(145,169,119,.34)!important;
+  box-shadow:inset 3px 0 0 #91a879,0 8px 20px rgba(0,0,0,.17)!important;
+}
+.cc-main .messenger-list .thread-btn .t-title{color:#f5f2e9!important}
+.cc-main .messenger-list .thread-btn .t-sub,
+.cc-main .messenger-list .thread-btn .inbox-preview{color:#b4bdac!important}
+.cc-main .messenger-list .btn-ghost[data-pin-chat]{
+  color:#e4d4b5!important;background:rgba(169,130,76,.1)!important;
+  border:1px solid rgba(169,130,76,.22)!important;border-radius:11px!important;
+}
+.cc-main .messenger-panel{
+  color:#f4f1e8!important;
+  background:linear-gradient(145deg,rgba(27,43,33,.98),rgba(31,48,37,.98) 60%,rgba(35,45,34,.98))!important;
+}
+.cc-main .messenger-panel .thread-head{border-bottom-color:rgba(190,195,160,.18)!important}
+.cc-main .messenger-panel .thread-head .font-display{color:#fbf7ec!important}
+.cc-main .messenger-panel .thread-head p:last-child{color:#b5beae!important}
+.cc-main .messenger-panel .msg-scroll{
+  background:linear-gradient(145deg,rgba(15,27,21,.78),rgba(24,39,29,.82))!important;
+  border-color:rgba(174,190,151,.2)!important;
+}
+.cc-main .cc-chat-bubble{
+  color:#f0eee5!important;background:linear-gradient(145deg,#293b2e,#24362a)!important;
+  border:1px solid rgba(174,190,151,.2)!important;
+  box-shadow:0 6px 18px rgba(0,0,0,.15)!important;
+}
+.cc-main .cc-chat-message.mine .cc-chat-bubble{
+  color:#fff9ed!important;background:linear-gradient(145deg,#3b5a40,#314b37)!important;
+  border-color:rgba(157,181,128,.34)!important;
+}
+.cc-main .cc-chat-sender,.cc-main .cc-chat-message.mine .cc-chat-sender{color:#d7c79f!important}
+.cc-main .cc-chat-bubble p{color:inherit!important}
+.cc-main .cc-chat-bubble time{color:#bdc3b2!important}
+.cc-main .messenger-panel .composer{
+  background:transparent!important;border-top:1px solid rgba(190,195,160,.18)!important;
+}
+.cc-main .messenger-panel .composer-row .input,
+.cc-main .messenger-panel .composer-row input.input,
+.cc-main .messenger-panel .composer-row textarea{
+  color:#f7f3e9!important;background:rgba(13,25,18,.82)!important;
+  border:1px solid rgba(153,177,132,.3)!important;border-radius:999px!important;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.16)!important;
+  caret-color:#c4a875!important;color-scheme:dark!important;
+}
+.cc-main .messenger-panel .composer-row .input::placeholder,
+.cc-main .messenger-panel .composer-row input.input::placeholder,
+.cc-main .messenger-panel .composer-row textarea::placeholder{color:#aeb9a7!important;opacity:1!important}
+.cc-main .messenger-panel .composer-row .input:focus,
+.cc-main .messenger-panel .composer-row input.input:focus,
+.cc-main .messenger-panel .composer-row textarea:focus{
+  outline:2px solid rgba(145,169,119,.72)!important;outline-offset:2px!important;
+  border-color:#91a879!important;
+}
+.cc-main .messenger-panel .composer-row [data-attach-chat]{
+  color:#d7c79f!important;background:rgba(169,130,76,.12)!important;
+  border:1px solid rgba(169,130,76,.25)!important;
+}
+.cc-main .messenger-panel .composer-row [data-messenger-send]{
+  color:#fffaf0!important;background:linear-gradient(135deg,#456b4c,#6e8050)!important;
+  border:1px solid rgba(174,190,151,.28)!important;
+}
+.cc-main .messenger-panel .inbox-empty{
+  color:#c0c8b7!important;
+  background:radial-gradient(ellipse at 50% 32%,rgba(117,146,91,.16),transparent 58%),linear-gradient(145deg,#1d3225,#1b2b21)!important;
+  border:1px solid rgba(153,177,132,.24)!important;
+}
+.cc-main .messenger-panel .inbox-empty strong{color:#f6f1e5!important}
+.cc-main .tab-panel[aria-label="Messenger inbox"]>.section-head .count,
+.cc-main .tab-panel[aria-label="Messenger inbox"]>.chip-row{
+  color:#e9ecdf!important;background:rgba(25,42,30,.94)!important;
+  border-color:rgba(153,177,132,.24)!important;
+}
+.cc-main .tab-panel[aria-label="Messenger inbox"]>.chip-row button{
+  color:#dce4d4!important;background:transparent!important;
+}
+.cc-main .tab-panel[aria-label="Messenger inbox"]>.chip-row button.btn-primary{
+  color:#fffaf0!important;background:linear-gradient(135deg,#456b4c,#6e8050)!important;
+}
 .cc-main .messenger-panel .thread-head [data-call-start="audio"],
 .cc-main .messenger-panel .thread-head [data-call-start="video"]{
   width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
-  border-radius:15px!important;display:inline-grid!important;place-items:center!important;
-  padding:0!important;position:relative;overflow:hidden;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 7px 20px rgba(0,0,0,.2)!important;
-  transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important;
+  display:inline-grid!important;place-items:center!important;padding:0!important;
+  border-radius:14px!important;position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 7px 18px rgba(0,0,0,.2)!important;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease!important;
 }
 .cc-main .messenger-panel .thread-head [data-call-start="audio"]{
-  color:#6cf0c2!important;background:linear-gradient(145deg,#123f3b,#126b59 58%,#16866b)!important;
-  border:1px solid rgba(103,240,195,.48)!important;
+  color:#d8e8ce!important;background:linear-gradient(145deg,#34583d,#55774c)!important;
+  border:1px solid rgba(166,195,143,.46)!important;
 }
 .cc-main .messenger-panel .thread-head [data-call-start="video"]{
-  color:#c0caff!important;background:linear-gradient(145deg,#252d60,#4146a0 58%,#555bd0)!important;
-  border:1px solid rgba(164,174,255,.5)!important;
-}
-.cc-main .messenger-panel .thread-head [data-call-start="audio"]::before,
-.cc-main .messenger-panel .thread-head [data-call-start="video"]::before{
-  content:"";position:absolute;inset:1px;border-radius:13px;
-  background:linear-gradient(135deg,rgba(255,255,255,.13),transparent 55%);
-  pointer-events:none;
+  color:#f0dfbd!important;background:linear-gradient(145deg,#62513a,#927247)!important;
+  border:1px solid rgba(207,174,119,.48)!important;
 }
 .cc-main .messenger-panel .thread-head .cc-call-icon{
   width:21px;height:21px;display:block;fill:none;stroke:currentColor;
-  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.22));position:relative;z-index:1;
+  stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;position:relative;z-index:1;
 }
 .cc-main .messenger-panel .thread-head [data-call-start="audio"]:hover,
 .cc-main .messenger-panel .thread-head [data-call-start="video"]:hover{
-  transform:translateY(-3px) scale(1.045);filter:brightness(1.12);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px rgba(0,0,0,.28)!important;
+  transform:translateY(-2px) scale(1.04);filter:brightness(1.1);
+  box-shadow:0 10px 22px rgba(0,0,0,.27)!important;
 }
 .cc-main .messenger-panel .thread-head [data-call-start="audio"]:active,
-.cc-main .messenger-panel .thread-head [data-call-start="video"]:active{transform:scale(.94)}
-.cc-main .messenger-grid{
-  background:linear-gradient(145deg,#101b2b 0%,#142438 52%,#102b30 100%)!important;
-  border:1px solid rgba(116,166,183,.27)!important;
-  box-shadow:0 22px 55px rgba(0,0,0,.23),inset 0 1px 0 rgba(255,255,255,.045)!important;
-}
-.cc-main .messenger-list{
-  background:linear-gradient(180deg,rgba(18,31,48,.99),rgba(14,26,41,.99))!important;
-  border-right:1px solid rgba(133,167,190,.18)!important;
-}
-.cc-main .messenger-list ul{background:transparent!important}
-.cc-main .messenger-list li{background:transparent!important}
-.cc-main .messenger-list li + li{border-top:1px solid rgba(143,174,194,.11)!important}
-.cc-main .messenger-list .thread-btn{
-  background:rgba(255,255,255,.025)!important;border:1px solid transparent!important;
-  color:#e6f0f5!important;border-radius:15px!important;
-}
-.cc-main .messenger-list .thread-btn:hover{
-  background:linear-gradient(110deg,rgba(49,190,166,.12),rgba(102,116,211,.10))!important;
-  border-color:rgba(110,194,190,.2)!important;
-}
-.cc-main .messenger-list .thread-btn.active{
-  background:linear-gradient(110deg,rgba(31,157,143,.25),rgba(83,91,173,.22))!important;
-  border-color:rgba(87,203,190,.32)!important;
-  box-shadow:inset 3px 0 0 #53d8bd,0 8px 22px rgba(0,0,0,.18)!important;
-}
-.cc-main .messenger-list .thread-btn .t-title{color:#f0f7fa!important}
-.cc-main .messenger-list .thread-btn .t-sub,
-.cc-main .messenger-list .thread-btn .inbox-preview{color:#9db1c1!important}
-.cc-main .messenger-list .btn-ghost[data-pin-chat]{
-  color:#b9c9d5!important;background:rgba(255,255,255,.045)!important;
-  border:1px solid rgba(144,174,194,.14)!important;border-radius:11px!important;
-}
-.cc-main .messenger-panel{
-  background:linear-gradient(145deg,#142235 0%,#17283a 58%,#142d35 100%)!important;
-  color:#e7f0f5!important;
-}
-.cc-main .messenger-panel .thread-head{border-bottom-color:rgba(143,174,194,.19)!important}
-.cc-main .messenger-panel .thread-head .font-display{color:#f2f7fa!important}
-.cc-main .messenger-panel .thread-head p:last-child{color:#9db1c1!important}
-.cc-main .messenger-panel .msg-scroll{
-  background:linear-gradient(145deg,rgba(8,17,29,.62),rgba(15,31,43,.76))!important;
-  border-color:rgba(132,168,190,.19)!important;
-}
-.cc-main .messenger-panel .inbox-empty{
-  background:radial-gradient(ellipse at 50% 32%,rgba(55,207,181,.14),transparent 58%),linear-gradient(145deg,#172c3d,#172638)!important;
-  border:1px solid rgba(111,180,185,.24)!important;color:#b5c8d3!important;
-}
-.cc-main .messenger-panel .inbox-empty strong{color:#f0f7fa!important}
-.cc-main .messenger-panel .composer{border-top-color:rgba(143,174,194,.18)!important}
-.cc-main .messenger-panel .composer-row .input{
-  color:#eff7fa!important;background:rgba(8,19,32,.72)!important;
-  border:1px solid rgba(134,171,192,.25)!important;
-}
-.cc-main .messenger-panel .composer-row .input::placeholder{color:#8da5b5!important}
-.cc-main .messenger-panel .composer-row [data-attach-chat]{
-  color:#a9c5d1!important;background:rgba(255,255,255,.055)!important;
-  border:1px solid rgba(134,171,192,.2)!important;
+.cc-main .messenger-panel .thread-head [data-call-start="video"]:active{transform:scale(.95)}
+@media(max-width:700px){
+ .cc-main .messenger-panel .composer-row .input{min-width:0}
 }
 @media(prefers-reduced-motion:reduce){
  .cc-main .messenger-panel .thread-head [data-call-start="audio"],
