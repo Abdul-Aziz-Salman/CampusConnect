@@ -125,9 +125,11 @@ public class Http {
         headers.set("Content-Type", contentType);
         headers.set("Cache-Control", cacheControl);
         headers.set("X-Content-Type-Options", "nosniff");
-        headers.set("X-Frame-Options", "DENY");
+        boolean onboardingPage = "/onboarding.html".equals(exchange.getRequestURI().getPath());
+        headers.set("X-Frame-Options", onboardingPage ? "SAMEORIGIN" : "DENY");
         headers.set("Referrer-Policy", "same-origin");
-        headers.set("Content-Security-Policy", CSP);
+        headers.set("Content-Security-Policy", onboardingPage
+                ? CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : CSP);
         if (bytes.length == 0) {
             exchange.sendResponseHeaders(status, -1);
             exchange.close();
