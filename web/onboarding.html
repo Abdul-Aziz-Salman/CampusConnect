@@ -36,6 +36,24 @@ footer{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center
  .teamcopy h1{font-size:40px}.teamcopy p{font-size:14px;margin-bottom:10px}
 }
 @media(max-width:390px){.person img{height:150px}.person:nth-child(2) img{height:150px}.person b{font-size:11px}}
+/* CampusConnect Page Exit Animation */
+@keyframes onboardingExit {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    to {
+        opacity: 0;
+        transform: translateY(-15px);
+    }
+}
+
+.app.exit-animation {
+    animation: onboardingExit 550ms ease forwards;
+    pointer-events: none;
+}
+
 </style></head>
 <body><div class="app">
 <div class="bg" id="bg"></div><div class="overlay"></div>
