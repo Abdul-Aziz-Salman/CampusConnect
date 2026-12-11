@@ -458,10 +458,16 @@ public final class ProjectApi {
             String targetPrivilege=accounts.privilegeFor(target);
             if (actor.equals("admin") && !targetPrivilege.equals("user"))
                 throw new CampusException(403, "Admins can only suspend regular accounts.");
-            accounts.setSuspended(me,target,path.equals("/api/admin/suspend"));
+            int days = 7;
+            if (path.equals("/api/admin/suspend")) {
+                try { days = data.get("days") instanceof Number ? ((Number)data.get("days")).intValue() : 7; }
+                catch (RuntimeException ignored) { days = 7; }
+            }
+            accounts.setSuspended(me,target,path.equals("/api/admin/suspend"),days);
         } else if (path.equals("/api/admin/delete-user")) {
-            if (!actor.equals("superadmin")) throw new CampusException(403, "Only the super administrator can delete accounts.");
-            if (target.equals(me)) throw new CampusException("You cannot delete your own super administrator account.");
+            if (!actor.equals("superadmin") && !actor.equals("admin")) throw new CampusException(403, "Only admins can delete accounts.");
+            if (target.equals(me)) throw new CampusException("You cannot delete your own account.");
+            if (actor.equals("admin") && !accounts.privilegeFor(target).equals("user")) throw new CampusException(403, "Admins can only delete regular member accounts.");
             accounts.deleteAccount(me,target);
             profiles.remove(target); savedPosts.remove(target); connections.remove(target); connectionRequests.remove(target); lastSeen.remove(target);
             for (Set<String> values : connections.values()) values.remove(target);
@@ -497,7 +503,9 @@ public final class ProjectApi {
              .append(",\"name\":").append(Json.quote(String.valueOf(u.get("name"))))
              .append(",\"role\":").append(Json.quote(String.valueOf(u.get("role"))))
              .append(",\"privilege\":").append(Json.quote(String.valueOf(u.get("privilege"))))
+             .append(",\"memberId\":").append(Json.quote(username))
              .append(",\"suspended\":").append(Boolean.TRUE.equals(u.get("suspended")))
+             .append(",\"suspendedUntil\":").append(u.get("suspendedUntil") instanceof Number ? ((Number)u.get("suspendedUntil")).longValue() : 0L)
              .append(",\"avatar\":").append(Json.quote(profiles.containsKey(username) ? profiles.get(username).avatar : ""))
              .append(",\"profile\":").append(profiles.containsKey(username) ? profiles.get(username).toPublicJson() : "{}").append('}');
         }
