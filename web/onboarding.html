@@ -64,12 +64,11 @@ function render(){
  if(!s.team){
   document.getElementById('main').innerHTML=`<section class="content"><div class="kicker">${s.k}</div><h1>${s.title}</h1><p>${s.desc}</p><div class="pills">${s.pills.map(x=>`<span class="pill">${x}</span>`).join('')}</div></section>`;
  }else{
-  document.getElementById('main').innerHTML=`<section class="teamlayout"><div class="teamcopy"><div class="kicker">${s.k}</div><h1>${s.title}<br><em>One Connected Campus.</em></h1><p>${s.desc}</p><div class="note">Proudly built by our team.</div></div><div class="team">${people.map((p,i)=>`<div class="person"><img src="${p}" alt="Team member ${i+1}"><b>${['Ayman Kabir Mimosha','Jayed Hosen','Abdul Aziz Salman'][i]}</b><small>${['Team member','FOUNDER','Team member'][i]}</small></div>`).join('')}</div></section>`;
+  document.getElementById('main').innerHTML=`<section class="teamlayout"><div class="teamcopy"><div class="kicker">${s.k}</div><h1>${s.title}<br><em>One Connected Campus.</em></h1><p>${s.desc}</p><div class="note">Proudly built by our team.</div></div><div class="team">${people.map((p,i)=>`<div class="person"><img src="${p}" alt="Team member ${i+1}"><b>${['Ayman Kabir Mimosha','Jayed Hosen','Abdul Aziz Salman'][i]}</b><small>${['Team member','Team member'][i]}</small></div>`).join('')}</div></section>`;
  }
  document.getElementById('main').style.animation='none';void document.getElementById('main').offsetWidth;document.getElementById('main').style.animation='enter .5s ease both';
 }
-function next(){if(index<4){index++;render()}else{try{localStorage.setItem('cc-onboarding-complete-v1','1')}catch(e){}window.parent.postMessage({type:'cc-onboarding-finished'},'*')}} 
-window.addEventListener('message',e=>{if(e.data&&e.data.type==='cc-tour-reset'){index=0;render()}}); 
+function next(){if(index<4){index++;render()}else{alert('Demo complete! In the real site, this will connect to your existing Get Started / login flow.')}} 
 function back(){if(index>0){index--;render()}}
 document.getElementById('next').addEventListener('click',next);document.getElementById('back').addEventListener('click',back);
 document.getElementById('skip').addEventListener('click',()=>{index=4;render()});
