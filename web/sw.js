@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. API calls always go to the network.
 // Change CACHE_VERSION whenever you ship a new index.html so old copies are dropped.
-const CACHE_VERSION = "cc-v11";
+const CACHE_VERSION = "cc-v12";
 const SHELL = ["/", "/manifest.webmanifest", "/assets/campusconnect-logo.webp"];
 
 self.addEventListener("install", (e) => {
