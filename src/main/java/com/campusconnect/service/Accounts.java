@@ -40,12 +40,17 @@ public class Accounts {
         final int iterations;
         final String privilege;
         final boolean suspended;
+        final long suspendedUntil;
 
         User(String username, String name, String role, byte[] salt, byte[] hash, int iterations) {
-            this(username, name, role, salt, hash, iterations, "user", false);
+            this(username, name, role, salt, hash, iterations, "user", false, 0L);
         }
 
         User(String username, String name, String role, byte[] salt, byte[] hash, int iterations, String privilege, boolean suspended) {
+            this(username, name, role, salt, hash, iterations, privilege, suspended, suspended ? Long.MAX_VALUE : 0L);
+        }
+
+        User(String username, String name, String role, byte[] salt, byte[] hash, int iterations, String privilege, boolean suspended, long suspendedUntil) {
             this.username = username;
             this.name = name;
             this.role = "teacher".equals(role) ? "teacher" : "student";
@@ -54,7 +59,8 @@ public class Accounts {
             this.iterations = iterations;
             this.privilege = "superadmin".equals(privilege) ? "superadmin" :
                     ("admin".equals(privilege) || "moderator".equals(privilege) ? privilege : "user");
-            this.suspended = suspended;
+            this.suspendedUntil = suspended ? suspendedUntil : 0L;
+            this.suspended = suspended && (suspendedUntil == Long.MAX_VALUE || suspendedUntil > System.currentTimeMillis());
         }
     }
 
@@ -263,7 +269,7 @@ public class Accounts {
 
     public synchronized boolean isSuspended(String username) {
         User user = users.get(normalize(username));
-        return user != null && user.suspended;
+        return user != null && user.suspended && (user.suspendedUntil == Long.MAX_VALUE || user.suspendedUntil > System.currentTimeMillis());
     }
 
     public synchronized List<Map<String,Object>> adminAccounts() {
@@ -272,7 +278,9 @@ public class Accounts {
             Map<String,Object> item = new HashMap<>();
             item.put("username", u.username); item.put("name", u.name);
             item.put("role", u.role); item.put("privilege", u.privilege);
-            item.put("suspended", u.suspended);
+            boolean activeSuspension = u.suspended && (u.suspendedUntil == Long.MAX_VALUE || u.suspendedUntil > System.currentTimeMillis());
+            item.put("suspended", activeSuspension);
+            item.put("suspendedUntil", activeSuspension ? u.suspendedUntil : 0L);
             result.add(item);
         }
         result.sort((a,b) -> String.valueOf(a.get("username")).compareTo(String.valueOf(b.get("username"))));
@@ -292,11 +300,15 @@ public class Accounts {
             throw new CampusException("Choose User, Moderator, Admin or Super Admin.");
         if ("superadmin".equals(privilege) && !rootActor)
             throw new CampusException(403, "Only the account owner can appoint a Super Admin.");
-        users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, privilege, old.suspended));
+        users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, privilege, isSuspended(target), old.suspendedUntil));
         onChange.run();
     }
 
     public synchronized void setSuspended(String actor, String username, boolean suspended) throws CampusException {
+        setSuspended(actor, username, suspended, suspended ? 7 : 0);
+    }
+
+    public synchronized void setSuspended(String actor, String username, boolean suspended, int days) throws CampusException {
         String target = normalize(username);
         User old = users.get(target);
         if (old == null) throw new CampusException(404, "Account not found.");
@@ -304,7 +316,9 @@ public class Accounts {
         if ("salman".equals(target)) throw new CampusException(403, "The root Super Admin account is protected.");
         if ("superadmin".equals(old.privilege) && !rootActor)
             throw new CampusException(403, "This account cannot be modified with your current permissions.");
-        users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, old.privilege, suspended));
+        if (suspended && (days < 1 || days > 365)) throw new CampusException("Choose a suspension period from 1 to 365 days.");
+        long until = suspended ? System.currentTimeMillis() + days * 24L * 60L * 60L * 1000L : 0L;
+        users.put(target, new User(old.username, old.name, old.role, old.salt, old.hash, old.iterations, old.privilege, suspended, until));
         if (suspended) sessions.entrySet().removeIf(e -> e.getValue().username.equals(target));
         onChange.run();
     }
@@ -368,7 +382,8 @@ public class Accounts {
                     .append(",\"hash\":").append(Json.quote(Base64.getEncoder().encodeToString(u.hash)))
                     .append(",\"iterations\":").append(u.iterations)
                     .append(",\"privilege\":").append(Json.quote(u.privilege))
-                    .append(",\"suspended\":").append(u.suspended).append('}');
+                    .append(",\"suspended\":").append(isSuspended(u.username))
+                    .append(",\"suspendedUntil\":").append(isSuspended(u.username) ? u.suspendedUntil : 0L).append('}');
         }
         return sb.append(']').toString();
     }
@@ -391,8 +406,9 @@ public class Accounts {
                 String role = Json.getString(m, "role");
                 String privilege = "salman".equals(username) ? "superadmin" : Json.getString(m, "privilege");
                 boolean suspended = Boolean.TRUE.equals(m.get("suspended"));
+                long suspendedUntil = m.get("suspendedUntil") instanceof Number ? ((Number)m.get("suspendedUntil")).longValue() : (suspended ? Long.MAX_VALUE : 0L);
                 users.put(username, new User(username, cleanName(Json.getString(m, "name"), username),
-                        role, salt, hash, iterations, privilege, suspended));
+                        role, salt, hash, iterations, privilege, suspended, suspendedUntil));
             } catch (IllegalArgumentException e) {
                 System.err.println("Skipped a damaged account in the data file.");
             }
