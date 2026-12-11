@@ -3154,6 +3154,7 @@ function homeHtml() {
     root.hidden=false;
     try{frame.contentWindow.postMessage({type:"cc-tour-reset"},"*")}catch(e){}
   }
+  frame.addEventListener("load",function(){try{frame.contentWindow.postMessage({type:"cc-tour-reset"},"*")}catch(e){}});
   window.addEventListener("message",function(e){
     if(e.source!==frame.contentWindow||!e.data||e.data.type!=="cc-onboarding-finished")return;
     try{localStorage.setItem(key,"1")}catch(err){}
