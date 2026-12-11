@@ -68,7 +68,10 @@ function render(){
  }
  document.getElementById('main').style.animation='none';void document.getElementById('main').offsetWidth;document.getElementById('main').style.animation='enter .5s ease both';
 }
-function next(){if(index<4){index++;render()}else{alert('Demo complete! In the real site, this will connect to your existing Get Started / login flow.')}} 
+function next(){if(index<4){index++;render()}else{window.parent.postMessage(
+  { type: 'cc-onboarding-finished' },
+  '*'
+);}} 
 function back(){if(index>0){index--;render()}}
 document.getElementById('next').addEventListener('click',next);document.getElementById('back').addEventListener('click',back);
 document.getElementById('skip').addEventListener('click',()=>{index=4;render()});
