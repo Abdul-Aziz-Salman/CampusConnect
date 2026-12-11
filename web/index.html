@@ -1641,126 +1641,109 @@
 }
 
 
-    /* Home feed cards: keep the existing dashboard sections and order; polish only the opportunity feed. */
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .grid-cards {
-      display:grid;
-      grid-template-columns:minmax(0,1fr);
-      gap:1rem;
-      align-items:stretch;
-      margin-top:1rem;
+    /* Home feed card refinement v2 — compact, aligned, dark forest cards. */
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .grid-cards{
+      display:flex!important;flex-direction:column!important;align-items:stretch!important;
+      gap:14px!important;margin-top:14px!important;width:100%!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card {
-      position:relative;
-      display:flex;
-      flex-direction:column;
-      min-width:0;
-      padding:1.2rem 1.25rem;
-      overflow:hidden;
-      border:1px solid rgba(167,199,170,.2);
-      border-radius:1.15rem;
-      background:linear-gradient(145deg,rgba(25,48,37,.96),rgba(15,32,24,.96));
-      box-shadow:0 12px 28px rgba(3,13,8,.2),inset 0 1px rgba(235,246,231,.045);
-      transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
-      animation:homeFeedCardIn .38s ease both;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .grid-cards > .discover-post-card{
+      box-sizing:border-box!important;display:flex!important;flex-direction:column!important;
+      width:100%!important;max-width:100%!important;min-width:0!important;
+      padding:17px 20px!important;margin:0!important;gap:0!important;
+      border:1px solid rgba(165,195,157,.25)!important;border-radius:14px!important;
+      background:#14291f!important;
+      background-image:linear-gradient(115deg,rgba(54,91,61,.38),rgba(18,39,28,.96) 48%,rgba(15,32,24,.98))!important;
+      color:#eef3e9!important;
+      box-shadow:0 8px 22px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035)!important;
+      text-align:left!important;overflow:hidden!important;
+      transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease!important;
+      animation:none!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card:nth-child(2){animation-delay:.05s}
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card:nth-child(3){animation-delay:.1s}
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card::before {
-      content:"";
-      position:absolute;
-      inset:0 auto 0 0;
-      width:3px;
-      border-radius:3px;
-      background:linear-gradient(180deg,#8cae82,rgba(190,164,111,.7));
-      opacity:.8;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .grid-cards > .discover-post-card:hover{
+      transform:translateY(-2px)!important;border-color:rgba(181,211,169,.48)!important;
+      box-shadow:0 13px 28px rgba(0,0,0,.28)!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card:hover {
-      transform:translateY(-3px);
-      border-color:rgba(177,211,170,.38);
-      box-shadow:0 18px 36px rgba(2,12,7,.3),inset 0 1px rgba(235,246,231,.07);
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-card-top{
+      display:flex!important;align-items:center!important;justify-content:space-between!important;
+      gap:10px!important;margin:0 0 9px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-card-top {
-      display:flex;align-items:center;justify-content:space-between;gap:.8rem;
-      margin-bottom:.2rem;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-type-label{
+      display:inline-flex!important;align-items:center!important;width:max-content!important;
+      padding:5px 10px!important;border:1px solid rgba(169,203,158,.26)!important;
+      border-radius:999px!important;background:rgba(104,151,93,.16)!important;
+      color:#cfe2c6!important;font-size:11px!important;font-weight:750!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-type-label {
-      border:1px solid rgba(165,201,158,.24);
-      border-radius:999px;
-      padding:.36rem .72rem;
-      background:rgba(108,157,102,.14);
-      color:#c5dfbd;
-      font-size:.69rem;font-weight:800;letter-spacing:.045em;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-post-date{
+      color:#a7b9a7!important;font-size:11px!important;white-space:nowrap!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-post-date {
-      color:#9caf9e;font-size:.72rem;white-space:nowrap;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-title{
+      margin:0 0 7px!important;color:#f0f4eb!important;font-size:17px!important;
+      font-weight:750!important;line-height:1.35!important;letter-spacing:-.015em!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-title {
-      margin:.72rem 0 .25rem;color:#f1f5ed;font-size:1.12rem;line-height:1.38;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-desc{
+      display:block!important;min-height:0!important;margin:0!important;
+      color:#c0cdbd!important;font-size:13px!important;line-height:1.55!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-desc {
-      min-height:0;margin:.3rem 0 0;color:#bdcbbd;line-height:1.62;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-course{
+      margin-top:10px!important;color:#d1dccb!important;font-size:12px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-course {
-      margin-top:.75rem;color:#d2d8c9;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-card-skills{
+      margin-top:12px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-course span,
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .mini-label {
-      color:#c9b486;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .mini-label{
+      margin:0 0 6px!important;color:#c6b58c!important;font-size:10px!important;
+      font-weight:800!important;letter-spacing:.09em!important;text-transform:uppercase!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-card-skills {
-      margin-top:.85rem;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .chip{
+      padding:4px 9px!important;border:1px solid rgba(171,200,159,.2)!important;
+      border-radius:999px!important;background:rgba(112,151,100,.13)!important;
+      color:#d3e1cc!important;font-size:11px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .chip {
-      border-color:rgba(173,199,159,.18);
-      background:rgba(116,151,104,.13);
-      color:#d3e2cb;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-tags{
+      margin-top:9px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-tags {
-      margin-top:.75rem;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-details{
+      display:grid!important;gap:6px!important;margin-top:11px!important;padding:9px 11px!important;
+      border:1px solid rgba(175,201,165,.15)!important;border-radius:9px!important;
+      background:rgba(5,17,10,.28)!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-details {
-      margin-top:.85rem;
-      border-color:rgba(178,201,168,.13);
-      background:rgba(5,17,10,.28);
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-details p{
+      margin:0!important;color:#c6d2c1!important;font-size:12px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-details p {
-      color:#c7d3c4;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .meta-row{
+      display:flex!important;align-items:center!important;justify-content:space-between!important;
+      flex-wrap:wrap!important;gap:7px 12px!important;margin:12px 0 0!important;
+      padding:10px 0 0!important;border-top:1px solid rgba(181,205,173,.15)!important;
+      color:#aebda9!important;font-size:11px!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .meta-row {
-      display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem .8rem;
-      margin-top:1rem;padding-top:.8rem;
-      border-top:1px solid rgba(181,205,173,.13);
-      color:#a9bba8;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row{
+      display:flex!important;align-items:center!important;flex-wrap:wrap!important;
+      gap:8px!important;margin:12px 0 0!important;padding:0!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row {
-      display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;
-      margin-top:.9rem;padding-top:.1rem;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row button{
+      min-height:34px!important;padding:7px 12px!important;border-radius:8px!important;
+      font-size:12px!important;line-height:1.2!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row .btn-primary {
-      margin-left:auto;border-radius:.75rem;
-      background:linear-gradient(120deg,#426b4d,#63835a);
-      box-shadow:0 6px 16px rgba(28,69,39,.25);
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row .btn-primary{
+      margin-left:auto!important;background:linear-gradient(120deg,#426b4d,#63835a)!important;
+      color:#fff!important;border:1px solid rgba(190,218,180,.22)!important;
+      box-shadow:none!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row .btn-ghost {
-      border:1px solid rgba(178,202,169,.18);
-      border-radius:.75rem;background:rgba(255,255,255,.045);color:#d3dfcf;
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row .btn-ghost{
+      background:rgba(255,255,255,.045)!important;border:1px solid rgba(178,202,169,.2)!important;
+      color:#d7e2d2!important;
     }
-    .cc-main .home-dashboard .home-lower-grid > section:first-child .home-panel {
-      border:1px solid rgba(167,199,170,.18);
-      border-radius:1.1rem;
-      background:linear-gradient(145deg,rgba(25,48,37,.9),rgba(15,32,24,.92));
+    @media(max-width:600px){
+      .cc-main .home-dashboard .home-lower-grid > section:first-child .grid-cards{gap:11px!important}
+      .cc-main .home-dashboard .home-lower-grid > section:first-child .grid-cards > .discover-post-card{padding:14px 15px!important}
+      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row .btn-primary{margin-left:0!important}
     }
-    @keyframes homeFeedCardIn { from {opacity:0;transform:translateY(8px)} to {opacity:1;transform:translateY(0)} }
-    @media(max-width:520px) {
-      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card {padding:1rem 1rem 1rem 1.1rem}
-      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .actions-row .btn-primary {margin-left:0}
-    }
-    @media(prefers-reduced-motion:reduce) {
-      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card {animation:none;transition:none}
-      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card:hover {transform:none}
+    @media(prefers-reduced-motion:reduce){
+      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card{transition:none!important}
+      .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card:hover{transform:none!important}
     }
 
-  </style>
+    </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
