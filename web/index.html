@@ -1883,6 +1883,37 @@
       .cc-main .btn-primary:hover,.cc-main button.btn-primary:hover{transform:none!important}
     }
 
+    
+    /* Final pass: remaining pale cards, empty states and legacy message surfaces. */
+    .cc-main .discover-post-card,
+    .cc-main .profile-empty-hero,
+    .cc-main .steps,
+    .cc-main .note-box,
+    .cc-main .callout,
+    .cc-main .discover-projects .card,
+    .cc-main .thread-list:not(.messenger-list) .thread-btn{
+      color:#29372f!important;
+      background:linear-gradient(145deg,#e7e4da,#d8d9ce)!important;
+      border-color:rgba(55,72,59,.2)!important;
+    }
+    .cc-main .discover-post-card .post-title,
+    .cc-main .profile-empty-hero h2,
+    .cc-main .discover-empty strong{color:#29372f!important}
+    .cc-main .discover-post-card .post-desc,
+    .cc-main .profile-empty-hero .t-sub,
+    .cc-main .discover-empty p{color:#687168!important}
+    .cc-main .thread-list:not(.messenger-list) .thread-btn.active{
+      color:#34483a!important;background:linear-gradient(120deg,#d6ddcf,#e3e2d7)!important;
+      border-color:rgba(91,119,87,.3)!important;
+    }
+    .cc-main .steps{background:#deded3!important}
+    .cc-main .note-box{background:#dcded3!important}
+    .cc-main .callout{background:#dedfd3!important;border-color:rgba(139,121,87,.42)!important}
+    /* The home opportunity feed keeps its intentionally dark framed-card treatment. */
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card{
+      color:#eef3e9!important;background:#14291f!important;
+    }
+
     </style>
   </head>
   <body>
