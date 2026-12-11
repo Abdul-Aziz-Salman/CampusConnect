@@ -544,6 +544,9 @@
       .messenger-list .thread-btn{align-items:center;min-height:76px;box-sizing:border-box}
       .messenger-list .thread-btn > button{line-height:0}
       .messenger-list .thread-btn .cc-chat-avatar{display:block;vertical-align:middle}
+      .messenger-list .thread-btn{display:flex;align-items:center;gap:.8rem;text-align:left}
+      .messenger-list .cc-avatar-photo-trigger{display:inline-flex;flex:0 0 44px;width:44px;height:44px;align-items:center;justify-content:center;line-height:0;cursor:zoom-in}
+      .messenger-list .thread-btn > span:not(.cc-avatar-photo-trigger){min-width:0;flex:1}
       .messenger-list li > div > [data-pin-chat]{flex:0 0 auto;align-self:center;min-width:2.5rem;min-height:2.5rem;display:grid;place-items:center;padding:.45rem}
 
       .inbox-avatar { width:44px; height:44px; flex:0 0 44px; display:grid; place-items:center; border-radius:50%; background:linear-gradient(135deg,#6558ed,#20b8d1); color:white; font-weight:900; font-size:1.1rem; }
@@ -1998,7 +2001,7 @@ function homeHtml() {
           var user = (pc.messenger.users || []).filter(function (u) { return u.username === username; })[0];
           if (user && user.profile && user.profile.avatar) src = user.profile.avatar;
         }
-        if (src) return '<button type="button" data-profile-photo="' + esc(src) + '" style="border:0;background:none;padding:0;line-height:0;cursor:zoom-in"><img class="cc-chat-avatar" src="' + esc(src) + '" alt="' + esc(name || "Student") + '" style="width:' + size + 'px;height:' + size + 'px"></button>';
+        if (src) return '<span class="cc-avatar-photo-trigger" data-profile-photo="' + esc(src) + '" role="img" aria-label="View ' + esc(name || "Student") + ' profile photo"><img class="cc-chat-avatar" src="' + esc(src) + '" alt="' + esc(name || "Student") + '" style="width:' + size + 'px;height:' + size + 'px"></span>';
         return '<span class="cc-chat-avatar cc-chat-avatar-fallback" style="width:' + size + 'px;height:' + size + 'px">' + esc((name || "S").trim().slice(0,1).toUpperCase()) + '</span>';
       }
       function chatHtml() {
