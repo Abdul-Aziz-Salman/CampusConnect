@@ -2024,6 +2024,22 @@
       .cc-main .request-sent-badge{display:inline-flex;align-items:center;min-height:32px;padding:.42rem .72rem;border-radius:999px;background:rgba(67,91,67,.12)!important;border:1px solid rgba(67,91,67,.22);color:#405b43!important;font-size:.76rem;font-weight:750}
       @media(prefers-reduced-motion:reduce){.cc-main .btn-request-cancel{transition:none}}
 
+    
+      /* Consistent, polished group-leave action */
+      .cc-main .btn-leave-group{
+        display:inline-flex;align-items:center;justify-content:center;gap:.42rem;
+        min-height:38px;padding:.56rem .92rem;border-radius:999px;
+        border:1px solid rgba(133,91,66,.32);
+        background:linear-gradient(145deg,rgba(248,242,226,.96),rgba(231,222,205,.96));
+        color:#624b36!important;font:700 .82rem/1.1 inherit;
+        box-shadow:0 3px 9px rgba(27,39,29,.09),inset 0 1px rgba(255,255,255,.72);
+        cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease;
+      }
+      .cc-main .btn-leave-group:hover{transform:translateY(-1px);background:linear-gradient(145deg,#f5e8d8,#e8d5c0);box-shadow:0 6px 14px rgba(27,39,29,.15)}
+      .cc-main .btn-leave-group:active{transform:scale(.98)}
+      .cc-main .btn-leave-group:focus-visible{outline:3px solid rgba(190,158,103,.62);outline-offset:3px}
+      @media(prefers-reduced-motion:reduce){.cc-main .btn-leave-group{transition:none}}
+
     </style>
   </head>
   <body>
@@ -2510,7 +2526,10 @@ function homeHtml() {
         h+='<div class="discover-card-footer"><div class="meta-row"><span>Created by <button type="button" data-profile-preview="'+esc(ownerUsername)+'" style="border:0;background:none;padding:0;color:var(--text);font-weight:800;cursor:pointer">'+esc(ownerName)+'</button></span><span><strong>'+q.memberCount+'</strong> members · <strong>'+spots+'</strong> spots left</span></div>';
         h+='<div class="actions-row">';
         h+='<button type="button" class="btn-primary" data-action="open-group" data-id="'+q.id+'">Open group →</button>';
-        if(q.isMember||q.isOwner)h+='<span class="joined-badge">✓ Member</span>';
+        if(q.isMember||q.isOwner){
+          h+='<span class="joined-badge">✓ Member</span>';
+          if(!q.isOwner)h+='<button type="button" class="btn-leave-group" data-pc="leave" data-id="'+q.id+'"><span aria-hidden="true">↗</span> Leave group</button>';
+        }
         else if(q.isPending)h+='<span class="joined-badge request-sent-badge">Request pending</span><button type="button" class="btn-request-cancel" data-pc="cancel-group-request" data-id="'+q.id+'"><span aria-hidden="true">×</span> Cancel request</button>';
         else h+='<button type="button" class="btn-ghost" data-pc="join" data-id="'+q.id+'"'+(spots<=0?' disabled':'')+'>Request to join</button>';
         if(q.isOwner)h+='<button type="button" class="btn-ghost" data-pc="delete" data-id="'+q.id+'">Delete</button>';
