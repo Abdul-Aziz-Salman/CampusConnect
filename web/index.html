@@ -2946,7 +2946,79 @@ body::before{
  .home-stat span{font-size:9px!important}
 }
 
-</style>
+
+/* Home stats: compact interactive glass tiles that match the hero actions. */
+.home-stats{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;
+  width:100%!important;
+  padding:15px 0 0!important;
+  border-top:1px solid rgba(255,255,255,.14)!important;
+}
+.home-stat{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:6px!important;
+  min-height:76px!important;
+  padding:13px 16px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+  border-radius:13px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.035))!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.08)!important;
+  transition:transform .22s ease,border-color .22s ease,background .22s ease,box-shadow .22s ease!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+  backdrop-filter:blur(12px)!important;
+}
+.home-stat:first-child,.home-stat:last-child{padding-left:16px!important;padding-right:16px!important}
+.home-stat:last-child{border-right:1px solid rgba(255,255,255,.13)!important}
+.home-stat strong{
+  font-size:24px!important;
+  line-height:1!important;
+  font-weight:800!important;
+  letter-spacing:-.035em!important;
+  color:#fff!important;
+  transition:transform .22s ease,color .22s ease!important;
+}
+.home-stat span{
+  margin:0!important;
+  font-size:11px!important;
+  line-height:1.35!important;
+  font-weight:600!important;
+  letter-spacing:.015em!important;
+  color:rgba(255,255,255,.78)!important;
+}
+.home-stat:hover{
+  transform:translateY(-3px)!important;
+  border-color:rgba(231,177,112,.42)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.055))!important;
+  box-shadow:0 10px 22px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)!important;
+}
+.home-stat:hover strong{transform:translateY(-1px)!important;color:#f2c18b!important}
+@media(max-width:760px){
+  .home-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important}
+  .home-stat{min-height:72px!important;padding:11px 12px!important}
+  .home-stat:first-child,.home-stat:last-child{padding-left:12px!important;padding-right:12px!important}
+  .home-stat strong{font-size:21px!important}
+  .home-stat span{font-size:10px!important}
+}
+@media(max-width:420px){
+  .home-stats{gap:7px!important}
+  .home-stat{min-height:68px!important;padding:9px 8px!important}
+  .home-stat:first-child,.home-stat:last-child{padding-left:8px!important;padding-right:8px!important}
+  .home-stat strong{font-size:19px!important}
+  .home-stat span{font-size:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .home-stat,.home-stat strong{transition:none!important}
+  .home-stat:hover{transform:none!important}
+}
+
+    </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
