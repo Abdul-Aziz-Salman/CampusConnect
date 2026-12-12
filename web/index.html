@@ -2720,6 +2720,145 @@
  .home-welcome{background:rgba(23,39,30,.58)!important;background-image:none!important}
 }
 
+
+/* Unified frosted-glass system for navbar, home hero and home cards. */
+:root{
+  --glass-bg:rgba(20,35,28,.45);
+  --glass-border:rgba(255,255,255,.10);
+  --glass-blur:20px;
+  --radius-lg:24px;
+  --glass-shadow:0 8px 32px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06);
+}
+/* Keep the campus photograph natural behind the glass surfaces. */
+body::before{
+  background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.25)),var(--campus-background-image) 42% top/cover no-repeat!important;
+}
+/* Navbar uses the same shared glass tokens as the hero. */
+.cc-topbar{
+  background:var(--glass-bg)!important;
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%)!important;
+  backdrop-filter:blur(var(--glass-blur)) saturate(140%)!important;
+  border:1px solid var(--glass-border)!important;
+  border-radius:var(--radius-lg)!important;
+  box-shadow:var(--glass-shadow)!important;
+}
+/* Hero is a glass panel; the campus photo stays on the page behind it. */
+.home-welcome{
+  display:grid!important;
+  grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr)!important;
+  align-items:center!important;
+  gap:32px!important;
+  min-height:0!important;
+  padding:48px!important;
+  background:var(--glass-bg)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%)!important;
+  backdrop-filter:blur(var(--glass-blur)) saturate(140%)!important;
+  border:1px solid var(--glass-border)!important;
+  border-radius:var(--radius-lg)!important;
+  box-shadow:var(--glass-shadow)!important;
+  animation:cc-glass-enter 400ms ease-out both!important;
+  font-family:inherit!important;
+}
+.home-copy{max-width:680px}
+.home-eyebrow{
+  display:inline-block;
+  margin:0 0 14px!important;
+  color:#e0c58f!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  letter-spacing:.12em!important;
+  text-transform:uppercase;
+}
+.home-welcome h1{
+  max-width:760px!important;
+  margin:0 0 14px!important;
+  color:#fff!important;
+  font-family:inherit!important;
+  font-size:clamp(48px,5vw,56px)!important;
+  font-weight:700!important;
+  letter-spacing:-.02em!important;
+  line-height:1.1!important;
+}
+.home-welcome p{
+  max-width:520px!important;
+  margin:0!important;
+  color:rgba(255,255,255,.78)!important;
+  font-size:17px!important;
+  line-height:1.6!important;
+}
+.home-actions{display:flex!important;flex-wrap:wrap;gap:16px!important;margin-top:24px!important}
+.home-actions button{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:48px!important;padding:0 20px!important;
+  border-radius:12px!important;font-size:14px!important;font-weight:600!important;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+.home-actions .home-primary{
+  color:#fff!important;background:rgba(120,170,130,.9)!important;
+  border:1px solid rgba(180,220,184,.22)!important;
+  box-shadow:0 5px 16px rgba(0,0,0,.12);
+}
+.home-actions .home-primary:hover{transform:translateY(-2px);background:rgba(120,170,130,1)!important}
+.home-actions .home-secondary{
+  color:#fff!important;background:rgba(255,255,255,.08)!important;
+  border:1px solid rgba(255,255,255,.25)!important;
+}
+.home-actions .home-secondary:hover{transform:translateY(-2px);background:rgba(255,255,255,.16)!important}
+.home-stats{display:flex!important;flex-direction:column;gap:14px!important;width:100%;max-width:250px;justify-self:end}
+.home-stat{
+  display:flex!important;align-items:baseline;gap:10px;
+  min-width:0!important;padding:13px 15px!important;
+  color:#fff!important;background:rgba(255,255,255,.07)!important;
+  border:1px solid rgba(255,255,255,.12)!important;border-radius:14px!important;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+.home-stat strong{color:#fff!important;font-size:23px!important}
+.home-stat span{margin:0!important;color:rgba(255,255,255,.76)!important;font-size:11px!important}
+/* Keep the opportunity and community cards visually consistent with the glass system. */
+.home-dashboard .home-panel,
+.home-dashboard .home-profile-prompt,
+.home-dashboard .grid-cards>*{
+  color:#f7f5ee!important;
+  background:var(--glass-bg)!important;
+  border:1px solid var(--glass-border)!important;
+  border-radius:var(--radius-lg)!important;
+  box-shadow:var(--glass-shadow)!important;
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter:blur(var(--glass-blur)) saturate(140%);
+}
+.home-dashboard .home-panel p,
+.home-dashboard .home-panel .t-sub,
+.home-dashboard .home-person-copy span{color:rgba(255,255,255,.72)!important}
+.home-dashboard .home-section-head h2,
+.home-dashboard .home-person-copy button{color:#fff!important}
+.home-dashboard .home-text-link{color:#e0c58f!important}
+@keyframes cc-glass-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .cc-topbar,.home-welcome,.home-dashboard .home-panel,.home-dashboard .home-profile-prompt,.home-dashboard .grid-cards>*{
+    background:rgba(20,35,28,.85)!important;
+  }
+}
+@media(max-width:760px){
+ .home-welcome{grid-template-columns:1fr!important;gap:24px!important;padding:24px!important}
+ .home-welcome h1{font-size:32px!important}
+ .home-welcome p{font-size:16px!important}
+ .home-actions{display:grid!important;grid-template-columns:1fr!important;gap:16px!important;width:100%}
+ .home-actions button{width:100%!important;min-height:48px!important}
+ .home-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;max-width:none}
+ .home-stat{display:flex!important;flex-direction:column;align-items:flex-start;gap:5px;padding:10px!important}
+ .home-stat strong{font-size:19px!important}
+ .home-stat span{font-size:10px!important}
+ .cc-topbar{border-radius:18px!important}
+}
+@media(max-width:420px){
+ .home-welcome{padding:24px!important}
+ .home-welcome h1{font-size:32px!important}
+ .home-stats{grid-template-columns:1fr;gap:8px!important}
+ .home-stat{flex-direction:row;align-items:baseline}
+}
+@media(prefers-reduced-motion:reduce){.home-welcome{animation:none!important}.home-actions button{transition:none!important}}
+
 </style>
   </head>
   <body>
