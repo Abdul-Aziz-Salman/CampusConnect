@@ -2152,7 +2152,81 @@
       .cc-main .btn-primary,.cc-main .btn-ghost,.cc-side-nav button,.cc-side-create{transition:none!important}
     }
 
-  </style>
+  
+    
+    /* Home dashboard refinement: preserve existing content and actions; improve only layout and presentation. */
+    .cc-main .home-dashboard{gap:1.15rem}
+    .cc-main .home-dashboard .home-lower-grid{
+      grid-template-columns:minmax(0,1.55fr) minmax(270px,.9fr);
+      gap:1rem;align-items:start;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .grid-cards{
+      display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:.8rem!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card{
+      display:flex;flex-direction:column;min-width:0;gap:.45rem;
+      padding:1rem 1.05rem!important;border:1px solid rgba(197,163,106,.3)!important;
+      border-radius:1rem!important;
+      color:#29372f!important;
+      background:linear-gradient(155deg,#f6f2e8 0%,#e8e4d8 100%)!important;
+      box-shadow:0 9px 24px rgba(8,24,17,.13),inset 0 1px rgba(255,255,255,.72)!important;
+      transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card:hover{
+      transform:translateY(-2px)!important;border-color:rgba(197,163,106,.55)!important;
+      box-shadow:0 14px 28px rgba(8,24,17,.17),inset 0 1px rgba(255,255,255,.72)!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card :is(.post-title,h3,strong,b){
+      color:#29372f!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card :is(.post-desc,p,.discover-post-date,.meta-row,.discover-details){
+      color:#68756b!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card .post-type-label,
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card .chip{
+      color:#536b4f!important;background:rgba(111,133,104,.13)!important;
+      border:1px solid rgba(83,107,79,.16)!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card .actions-row{
+      display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;
+      padding-top:.7rem;margin-top:.25rem;border-top:1px solid rgba(55,72,59,.12);
+    }
+    .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card .actions-row .btn-ghost{
+      color:#385642!important;background:rgba(111,133,104,.1)!important;
+      border:1px solid rgba(65,97,70,.24)!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid>aside.home-panel{
+      border-radius:1.05rem!important;padding:1.1rem!important;
+    }
+    .cc-main .home-dashboard .home-person{
+      min-height:3.65rem;padding:.58rem .62rem;border:1px solid rgba(55,72,59,.12);
+      border-radius:.82rem;background:rgba(255,255,255,.34);gap:.65rem;
+    }
+    .cc-main .home-dashboard .home-person+.home-person{margin-top:.08rem}
+    .cc-main .home-dashboard .home-person-copy button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#29372f!important}
+    .cc-main .home-dashboard .home-person-copy span{color:#68756b!important}
+    .cc-main .home-dashboard .home-person .link-btn{
+      flex:0 0 auto;padding:.42rem .68rem;border-radius:999px;
+      color:#385642!important;background:rgba(111,133,104,.12)!important;
+      border:1px solid rgba(65,97,70,.2)!important;transition:background .18s ease,transform .18s ease;
+    }
+    .cc-main .home-dashboard .home-person .link-btn:hover{background:rgba(111,133,104,.2)!important;transform:translateY(-1px)}
+    @media(max-width:900px){
+      .cc-main .home-dashboard .home-lower-grid{grid-template-columns:minmax(0,1fr)}
+    }
+    @media(max-width:560px){
+      .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card{padding:.85rem!important}
+      .cc-main .home-dashboard .home-person{gap:.5rem;padding:.52rem}
+      .cc-main .home-dashboard .home-person .link-btn{padding:.38rem .55rem;font-size:.72rem}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card,
+      .cc-main .home-dashboard .home-person .link-btn{transition:none!important}
+      .cc-main .home-dashboard .home-lower-grid>section:first-child .discover-post-card:hover,
+      .cc-main .home-dashboard .home-person .link-btn:hover{transform:none!important}
+    }
+
+    </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
