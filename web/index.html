@@ -2040,7 +2040,119 @@
       .cc-main .btn-leave-group:focus-visible{outline:3px solid rgba(190,158,103,.62);outline-offset:3px}
       @media(prefers-reduced-motion:reduce){.cc-main .btn-leave-group{transition:none}}
 
-    </style>
+    
+    /* CampusConnect visual system refresh — preserve campus background and existing behavior. */
+    :root{
+      --cc-forest:#183b2d;
+      --cc-forest-deep:#10291f;
+      --cc-sage:#6f8568;
+      --cc-gold:#c5a36a;
+      --cc-cream:#eeeadd;
+      --cc-cream-soft:#f6f2e8;
+      --cc-ink:#26372e;
+      --cc-muted:#69756c;
+      --cc-line:rgba(38,55,46,.16);
+    }
+
+    /* Workspace chrome: retain dimensions and the existing campus photograph. */
+    .cc-sidebar{
+      background:linear-gradient(180deg,rgba(17,48,36,.98),rgba(12,35,27,.97))!important;
+      border-right-color:rgba(197,163,106,.2)!important;
+    }
+    .cc-brand-mark{
+      background:linear-gradient(145deg,#244c38,#71845b)!important;
+      box-shadow:0 8px 24px rgba(17,48,36,.3)!important;
+    }
+    .cc-brand-tag{color:#c4cbbd!important}
+    .cc-side-nav button{color:#d1d9cf!important;border-color:transparent!important}
+    .cc-side-nav button:hover{
+      color:#fff!important;background:rgba(197,163,106,.12)!important;
+      border-color:rgba(197,163,106,.18)!important;transform:translateX(2px);
+    }
+    .cc-side-nav button[aria-current="page"]{
+      color:#fff!important;background:linear-gradient(105deg,rgba(197,163,106,.2),rgba(111,133,104,.14))!important;
+      border-color:rgba(197,163,106,.34)!important;box-shadow:inset 3px 0 #c5a36a!important;
+    }
+    .cc-side-create{
+      color:#fff!important;background:linear-gradient(120deg,#315b40,#8a8052)!important;
+      box-shadow:0 8px 22px rgba(18,46,34,.28)!important;
+    }
+    .cc-side-create:hover{filter:brightness(1.08);transform:translateY(-1px)}
+    .cc-side-logout:hover{background:rgba(197,163,106,.1)!important;border-color:rgba(197,163,106,.35)!important}
+
+    /* Consistent cream surfaces for content cards; the campus page background stays untouched. */
+    .cc-main .home-panel,
+    .cc-main .home-stat,
+    .cc-main .profile-info-card,
+    .cc-main .profile-detail-block,
+    .cc-main .profile-post-card,
+    .cc-main .discover-post-card,
+    .cc-main .community-card,
+    .cc-main .activity-group-card{
+      color:var(--cc-ink)!important;
+      background:linear-gradient(155deg,rgba(246,242,232,.98),rgba(232,228,214,.98))!important;
+      border:1px solid rgba(197,163,106,.25)!important;
+      box-shadow:0 10px 28px rgba(8,24,17,.13),inset 0 1px rgba(255,255,255,.72)!important;
+    }
+    .cc-main .home-panel :is(h1,h2,h3,h4,strong,b),
+    .cc-main .home-stat :is(h1,h2,h3,h4,strong,b),
+    .cc-main .profile-info-card :is(h1,h2,h3,h4,strong,b),
+    .cc-main .profile-detail-block :is(h1,h2,h3,h4,strong,b),
+    .cc-main .profile-post-card :is(h1,h2,h3,h4,strong,b),
+    .cc-main .discover-post-card :is(h1,h2,h3,h4,strong,b),
+    .cc-main .community-card :is(h1,h2,h3,h4,strong,b),
+    .cc-main .activity-group-card :is(h1,h2,h3,h4,strong,b){color:#26372e!important}
+    .cc-main .home-panel :is(p,small,.t-sub,.meta-row,.post-desc),
+    .cc-main .home-stat :is(p,small,.t-sub),
+    .cc-main .profile-info-card :is(p,small,.t-sub),
+    .cc-main .profile-detail-block :is(p,small,.t-sub),
+    .cc-main .profile-post-card :is(p,small,.t-sub,.post-desc),
+    .cc-main .discover-post-card :is(p,small,.t-sub,.post-desc),
+    .cc-main .community-card :is(p,small,.t-sub),
+    .cc-main .activity-group-card :is(p,small,.t-sub){color:#68756b!important}
+
+    /* Unified controls, with clear hierarchy and accessible focus states. */
+    .cc-main .btn-primary{
+      color:#fff!important;background:linear-gradient(125deg,#315b40,#718052)!important;
+      border:1px solid rgba(197,163,106,.38)!important;
+      box-shadow:0 5px 14px rgba(23,55,39,.17)!important;
+      transition:transform .18s ease,filter .18s ease,box-shadow .18s ease!important;
+    }
+    .cc-main .btn-primary:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 8px 18px rgba(23,55,39,.22)!important}
+    .cc-main .btn-ghost{
+      color:#385642!important;background:rgba(111,133,104,.1)!important;
+      border:1px solid rgba(65,97,70,.24)!important;
+      transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+    }
+    .cc-main .btn-ghost:hover{background:rgba(111,133,104,.18)!important;border-color:rgba(65,97,70,.42)!important;transform:translateY(-1px)}
+    .cc-main .btn-danger{
+      background:rgba(155,76,62,.1)!important;color:#934d40!important;
+      border:1px solid rgba(155,76,62,.25)!important;
+    }
+    .cc-main :is(input,textarea,select,.input){
+      accent-color:#55734e;
+    }
+    .cc-main :is(input,textarea,select,.input):focus-visible{
+      outline:2px solid rgba(197,163,106,.75)!important;outline-offset:2px;
+      border-color:rgba(111,133,104,.72)!important;
+    }
+    .cc-main .section-head h2,
+    .cc-main .home-section-head,
+    .cc-main .home-welcome{letter-spacing:-.025em}
+    .cc-main .section-head .count{color:#c5cbbd!important}
+    .cc-main .tab-panel{scroll-margin-top:1.2rem}
+
+    /* Small-screen navigation and card spacing. */
+    @media(max-width:760px){
+      .cc-main{padding-inline:clamp(.75rem,3vw,1.1rem)!important}
+      .cc-main .grid-cards{gap:.8rem}
+      .cc-sidebar{border-right:0!important}
+    }
+    @media(prefers-reduced-motion:reduce){
+      .cc-main .btn-primary,.cc-main .btn-ghost,.cc-side-nav button,.cc-side-create{transition:none!important}
+    }
+
+  </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
