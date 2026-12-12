@@ -1957,6 +1957,39 @@
     .cc-main :is(.activity-list,.quick-group,.status-bar) :is(strong,b,a){color:#304536}
     .cc-main :is(.activity-list,.quick-group,.status-bar) :is(small,.t-sub,.meta-row){color:#59665d}
 
+    
+    /* Profile page contrast fix — target the actual profile-page markup. */
+    .cc-main .profile-page .profile-page-name h1,
+    .cc-main .profile-page .profile-page-name h1 *,
+    .cc-main .profile-page .profile-page-name p,
+    .cc-main .profile-page .profile-page-meta{
+      color:#29372f!important;opacity:1!important;text-shadow:none!important;
+    }
+    .cc-main .profile-page .profile-page-name h1{font-weight:850!important;letter-spacing:-.025em}
+    .cc-main .profile-page .profile-page-name p,
+    .cc-main .profile-page .profile-page-meta{color:#58665c!important;font-weight:550}
+    .cc-main .profile-page-stats>div{
+      background:linear-gradient(145deg,#e8e5db,#d9d9ce)!important;color:#29372f!important;
+      border-color:rgba(55,72,59,.22)!important;
+    }
+    .cc-main .profile-page-stats>div strong,
+    .cc-main .profile-page-stats>div span{color:#304536!important;opacity:1!important}
+    .cc-main .profile-page .profile-info-card h2,
+    .cc-main .profile-page .profile-detail-list strong,
+    .cc-main .profile-page .profile-contact-row strong{color:#29372f!important;opacity:1!important}
+    .cc-main .profile-page .profile-detail-list>div>span,
+    .cc-main .profile-page .profile-detail-block>span,
+    .cc-main .profile-page .profile-contact-row small,
+    .cc-main .profile-page .profile-post-meta,
+    .cc-main .profile-page .profile-post-card>p{color:#59665d!important;opacity:1!important}
+    .cc-main .profile-page .profile-post-card{
+      background:linear-gradient(145deg,#e8e5db,#d9d9ce)!important;color:#29372f!important;
+      border-color:rgba(55,72,59,.2)!important;
+    }
+    .cc-main .profile-page .profile-post-card h3,
+    .cc-main .profile-page .profile-contact-row{color:#304536!important}
+    .cc-main .profile-page .profile-contact-row>span:first-child{color:#405443!important;background:rgba(75,105,76,.13)!important}
+
     </style>
   </head>
   <body>
