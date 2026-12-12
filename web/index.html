@@ -2373,6 +2373,35 @@
  .cc-main .home-dashboard .home-welcome .home-actions{gap:8px!important;flex-wrap:wrap!important}
 }
 @media(prefers-reduced-motion:reduce){.cc-main .home-dashboard .home-welcome .home-actions button{transition:none!important}}
+
+/* Mobile inbox: reserve a visible, fixed-width slot for every pin button. */
+.cc-main .messenger-list,
+.cc-main .messenger-list ul,
+.cc-main .messenger-list li,
+.cc-main .messenger-list li > div{
+  box-sizing:border-box!important;min-width:0!important;max-width:100%!important;
+}
+.cc-main .messenger-list ul{width:100%!important;padding-left:.55rem!important;padding-right:.55rem!important}
+.cc-main .messenger-list li > div{
+  display:flex!important;align-items:center!important;gap:7px!important;width:100%!important;
+}
+.cc-main .messenger-list li > div > .thread-btn{
+  flex:1 1 0%!important;width:0!important;min-width:0!important;max-width:100%!important;
+  box-sizing:border-box!important;overflow:hidden!important;
+}
+.cc-main .messenger-list li > div > .thread-btn > .thread-copy{flex:1 1 0%!important;min-width:0!important}
+.cc-main .messenger-list li > div > [data-pin-chat]{
+  position:relative!important;inset:auto!important;display:grid!important;place-items:center!important;
+  flex:0 0 36px!important;width:36px!important;min-width:36px!important;max-width:36px!important;
+  height:36px!important;min-height:36px!important;margin:0!important;padding:0!important;
+  box-sizing:border-box!important;border-radius:10px!important;z-index:1!important;
+}
+@media(max-width:520px){
+ .cc-main .messenger-list ul{padding-left:.45rem!important;padding-right:.45rem!important}
+ .cc-main .messenger-list li > div{gap:7px!important}
+ .cc-main .messenger-list li > div > [data-pin-chat]{flex-basis:34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important}
+ .cc-main .messenger-list li > div > .thread-btn{padding-left:.65rem!important;padding-right:.5rem!important}
+}
 </style>
   </head>
   <body>
