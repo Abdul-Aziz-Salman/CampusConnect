@@ -2226,7 +2226,32 @@
       .cc-main .home-dashboard .home-person .link-btn:hover{transform:none!important}
     }
 
-    </style>
+    
+    /* Home feed readability: strong title contrast on the warm cream cards. */
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-title,
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card h3.post-title {
+      color:#17251c!important;
+      -webkit-text-fill-color:#17251c!important;
+      text-shadow:none!important;
+      font-weight:800!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-desc {
+      color:#46564b!important;
+      -webkit-text-fill-color:#46564b!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .discover-post-date,
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .meta-row,
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .meta-row span {
+      color:#526055!important;
+      -webkit-text-fill-color:#526055!important;
+    }
+    .cc-main .home-dashboard .home-lower-grid > section:first-child .discover-post-card .post-type-label {
+      color:#36513c!important;
+      -webkit-text-fill-color:#36513c!important;
+      background:rgba(111,133,104,.16)!important;
+      border-color:rgba(54,81,60,.22)!important;
+    }
+</style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
