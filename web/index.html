@@ -2687,6 +2687,22 @@
  .home-stat span{font-size:9px}
 }
 
+
+/* Match the frosted-glass treatment of the top notification/profile bar. */
+.home-welcome{
+  background-image:none;
+  background-color:rgba(23,39,30,.52);
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.12);
+  border-left:1px solid rgba(255,255,255,.12);
+  border-radius:16px;
+  box-shadow:0 8px 24px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.05);
+}
+@media(max-width:760px){
+ .home-welcome{background-color:rgba(23,39,30,.58);background-image:none;border-radius:14px}
+}
+
 </style>
   </head>
   <body>
