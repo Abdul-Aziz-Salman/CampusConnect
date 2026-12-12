@@ -2324,6 +2324,55 @@
       .cc-main .home-dashboard .home-lower-grid > section:first-child article.discover-post-card{padding:14px!important}
       .cc-main .home-dashboard .home-lower-grid > section:first-child article.discover-post-card .post-title{font-size:17px!important}
     }
+
+/* CampusConnect signature welcome: editorial layout with the existing campus photograph. */
+.cc-main .home-dashboard .home-welcome{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;
+ min-height:228px!important;padding:clamp(1.35rem,3.2vw,2.25rem)!important;
+ border:1px solid rgba(218,194,151,.34)!important;border-radius:18px!important;
+ background-image:linear-gradient(90deg,rgba(18,39,29,.97) 0%,rgba(24,47,35,.93) 43%,rgba(25,45,33,.68) 68%,rgba(21,37,29,.28) 100%),var(--campus-background-image)!important;
+ background-position:center,72% 44%!important;background-size:cover,cover!important;background-repeat:no-repeat!important;
+ box-shadow:0 16px 38px rgba(5,15,9,.24),inset 0 1px rgba(255,255,255,.09)!important;text-align:left!important;
+}
+.cc-main .home-dashboard .home-welcome:before{
+ content:""!important;position:absolute!important;z-index:-1!important;top:0!important;bottom:0!important;left:0!important;width:5px!important;
+ background:linear-gradient(180deg,#d7bd8e,#8eaa7b 58%,rgba(142,170,123,0))!important;opacity:.9!important;
+}
+.cc-main .home-dashboard .home-welcome:after{
+ content:""!important;position:absolute!important;z-index:-1!important;right:clamp(1rem,3vw,2rem)!important;top:18%!important;bottom:18%!important;
+ width:1px!important;background:linear-gradient(180deg,transparent,rgba(231,210,171,.45),transparent)!important;
+ box-shadow:18px 0 0 rgba(231,210,171,.12),36px 0 0 rgba(231,210,171,.07)!important;
+}
+.cc-main .home-dashboard .home-welcome .home-eyebrow{
+ display:inline-flex!important;align-items:center!important;gap:10px!important;margin:0 0 9px!important;
+ color:#dfc89f!important;font-size:.68rem!important;font-weight:850!important;letter-spacing:.18em!important;
+}
+.cc-main .home-dashboard .home-welcome .home-eyebrow:before{content:""!important;display:inline-block!important;width:24px!important;height:1px!important;background:#c9a875!important}
+.cc-main .home-dashboard .home-welcome h1{
+ max-width:700px!important;margin:0 0 9px!important;color:#fffaf0!important;font-size:clamp(2rem,4.2vw,3rem)!important;
+ font-weight:750!important;line-height:1.08!important;letter-spacing:-.052em!important;text-shadow:0 2px 18px rgba(0,0,0,.18)!important;
+}
+.cc-main .home-dashboard .home-welcome p{max-width:590px!important;margin:0!important;color:rgba(244,241,229,.86)!important;font-size:.91rem!important;line-height:1.65!important}
+.cc-main .home-dashboard .home-welcome .home-actions{display:flex!important;align-items:center!important;gap:10px!important;margin-top:1.2rem!important;z-index:2!important}
+.cc-main .home-dashboard .home-welcome .home-actions button{
+ min-height:42px!important;padding:.68rem 1rem!important;border-radius:9px!important;font-size:.8rem!important;font-weight:780!important;
+ transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+.cc-main .home-dashboard .home-welcome .home-actions .home-primary{
+ color:#fffaf0!important;background:linear-gradient(115deg,#496c50,#66805b)!important;border:1px solid rgba(221,231,207,.24)!important;box-shadow:0 7px 18px rgba(5,18,10,.2)!important;
+}
+.cc-main .home-dashboard .home-welcome .home-actions .home-secondary{
+ color:#f4ead6!important;background:rgba(19,35,27,.42)!important;border:1px solid rgba(232,216,185,.38)!important;backdrop-filter:blur(8px)!important;
+}
+.cc-main .home-dashboard .home-welcome .home-actions button:hover{transform:translateY(-2px)!important;box-shadow:0 10px 22px rgba(5,18,10,.24)!important}
+@media(max-width:760px){
+ .cc-main .home-dashboard .home-welcome{min-height:215px!important;padding:1.35rem!important;background-image:linear-gradient(90deg,rgba(18,39,29,.96),rgba(22,42,31,.82)),var(--campus-background-image)!important;background-position:center,68% center!important}
+ .cc-main .home-dashboard .home-welcome:after{right:1rem!important;opacity:.45!important}
+ .cc-main .home-dashboard .home-welcome h1{font-size:clamp(1.8rem,8vw,2.35rem)!important}
+ .cc-main .home-dashboard .home-welcome .home-actions{gap:8px!important;flex-wrap:wrap!important}
+}
+@media(prefers-reduced-motion:reduce){.cc-main .home-dashboard .home-welcome .home-actions button{transition:none!important}}
 </style>
   </head>
   <body>
