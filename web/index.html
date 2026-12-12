@@ -2424,6 +2424,30 @@
 .auth-brand{align-items:center!important;gap:.85rem!important}
 .auth-brand>div:last-child{min-width:0!important}
 .auth-brand .auth-logo{background:linear-gradient(145deg,#183d2d,#294d38)!important}
+
+/* Auth logo: remove the nested dark tile look and give the artwork a clean, larger footprint. */
+.auth-topline .auth-brand{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important}
+.auth-topline .auth-logo{
+ width:56px!important;height:56px!important;flex:0 0 56px!important;
+ display:block!important;position:relative!important;overflow:hidden!important;
+ padding:0!important;border:1px solid rgba(224,201,158,.34)!important;
+ border-radius:13px!important;background:transparent!important;
+ box-shadow:0 4px 13px rgba(0,0,0,.2)!important;
+}
+.auth-topline .auth-logo img{
+ display:block!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;
+ object-fit:cover!important;object-position:center!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:12px!important;
+ transform:scale(1.07)!important;transform-origin:center!important;
+ background:transparent!important;
+}
+.auth-brand>div:last-child{min-width:0!important}
+.auth-brand .font-display{line-height:1.12!important;letter-spacing:-.025em!important}
+@media(max-width:390px){
+ .auth-topline .auth-logo{width:48px!important;height:48px!important;flex-basis:48px!important}
+ .auth-topline .auth-brand{gap:9px!important}
+}
 </style>
   </head>
   <body>
