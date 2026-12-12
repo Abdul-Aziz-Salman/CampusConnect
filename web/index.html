@@ -2703,6 +2703,23 @@
  .home-welcome{background-color:rgba(23,39,30,.58);background-image:none;border-radius:14px}
 }
 
+
+/* Force the hero to use the same translucent frosted glass as the topbar.
+   The older hero background declarations use !important, so override them explicitly. */
+.home-welcome{
+  background:rgba(23,39,30,.52)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(16px)!important;
+  backdrop-filter:blur(16px)!important;
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-left:1px solid rgba(255,255,255,.12)!important;
+  border-radius:16px!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.05)!important;
+}
+@media(max-width:760px){
+ .home-welcome{background:rgba(23,39,30,.58)!important;background-image:none!important}
+}
+
 </style>
   </head>
   <body>
