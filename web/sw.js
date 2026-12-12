@@ -1,7 +1,7 @@
 // Keeps the app shell available offline. API calls always go to the network.
 // Change CACHE_VERSION whenever you ship a new index.html so old copies are dropped.
-const CACHE_VERSION = "cc-v13";
-const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const CACHE_VERSION = "cc-v14";
+const SHELL = ["/", "/manifest.webmanifest", "/campusconnect-favicon.png", "/campusconnect-app-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)));
