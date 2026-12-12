@@ -2403,31 +2403,27 @@
  .cc-main .messenger-list li > div > .thread-btn{padding-left:.65rem!important;padding-right:.5rem!important}
 }
 
-/* Refine sidebar brand mark crop and optical centering. */
-.cc-sidebar .cc-brand{
-  align-items:center!important;gap:.72rem!important;
+
+/* Consistent, undistorted CampusConnect logo treatment across workspace and auth screens. */
+.cc-brand{align-items:center!important;gap:.78rem!important}
+.cc-brand-mark,.auth-logo{
+ display:grid!important;place-items:center!important;box-sizing:border-box!important;overflow:hidden!important;isolation:isolate!important;
+ background:linear-gradient(145deg,#183d2d,#294d38)!important;border:1px solid rgba(218,194,151,.28)!important;
+ box-shadow:0 5px 16px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.1)!important;
 }
-.cc-sidebar .cc-brand-mark{
-  position:relative!important;display:grid!important;place-items:center!important;
-  width:2.8rem!important;height:2.8rem!important;flex:0 0 2.8rem!important;
-  padding:0!important;overflow:hidden!important;isolation:isolate!important;
-  border-radius:.82rem!important;
-  background:linear-gradient(145deg,#173b2c,#244b37)!important;
-  border:1px solid rgba(218,194,151,.24)!important;
-  box-shadow:0 5px 15px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.1)!important;
+.cc-brand-mark{width:2.8rem!important;height:2.8rem!important;flex:0 0 2.8rem!important;padding:3px!important;border-radius:.82rem!important}
+.auth-logo{width:52px!important;height:52px!important;flex:0 0 52px!important;padding:4px!important;border-radius:15px!important}
+.cc-brand-mark img,.auth-logo img{
+ display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
+ object-fit:contain!important;object-position:center!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ transform:none!important;background:transparent!important;
 }
-.cc-sidebar .cc-brand-mark img{
-  display:block!important;width:116%!important;height:116%!important;
-  max-width:none!important;object-fit:cover!important;object-position:50% 50%!important;
-  margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;
-  transform:scale(1.02)!important;transform-origin:center!important;
-  background:transparent!important;
-}
-.cc-sidebar .cc-brand-copy{
-  min-width:0!important;align-self:center!important;justify-content:center!important;
-}
-.cc-sidebar .cc-brand-name{line-height:1.12!important;margin:0!important}
-.cc-sidebar .cc-brand-tag{line-height:1.45!important;margin-top:.24rem!important}
+.cc-brand-copy{min-width:0!important;align-self:center!important}
+.cc-brand-name{line-height:1.12!important;margin:0!important}
+.cc-brand-tag{line-height:1.45!important;margin-top:.24rem!important}
+.auth-brand{align-items:center!important;gap:.85rem!important}
+.auth-brand>div:last-child{min-width:0!important}
+.auth-brand .auth-logo{background:linear-gradient(145deg,#183d2d,#294d38)!important}
 </style>
   </head>
   <body>
@@ -4326,7 +4322,7 @@ function homeHtml() {
       }
       function render() {
         var app = document.getElementById("app");
-        if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo">✦</div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
+        if (!pc.loaded) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = '<section class="auth-screen"><div class="auth-stars"></div><div class="auth-card"><div class="auth-brand"><div class="auth-logo"><img src="/assets/campusconnect-logo.webp" alt="CampusConnect" /></div><div class="font-display" style="font-size:1.2rem;font-weight:900">CampusConnect</div></div><p class="auth-sub">Preparing your campus community…</p></div></section>'; return; }
         if (!pc.me && !pc.guest) { document.body.classList.add("auth-mode"); document.querySelector(".bottom-nav").style.display = "none"; app.innerHTML = authPageHtml(); return; }
         document.body.classList.remove("auth-mode");
         var h = "";
