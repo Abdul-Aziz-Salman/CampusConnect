@@ -2402,6 +2402,32 @@
  .cc-main .messenger-list li > div > [data-pin-chat]{flex-basis:34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important}
  .cc-main .messenger-list li > div > .thread-btn{padding-left:.65rem!important;padding-right:.5rem!important}
 }
+
+/* Refine sidebar brand mark crop and optical centering. */
+.cc-sidebar .cc-brand{
+  align-items:center!important;gap:.72rem!important;
+}
+.cc-sidebar .cc-brand-mark{
+  position:relative!important;display:grid!important;place-items:center!important;
+  width:2.8rem!important;height:2.8rem!important;flex:0 0 2.8rem!important;
+  padding:0!important;overflow:hidden!important;isolation:isolate!important;
+  border-radius:.82rem!important;
+  background:linear-gradient(145deg,#173b2c,#244b37)!important;
+  border:1px solid rgba(218,194,151,.24)!important;
+  box-shadow:0 5px 15px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.1)!important;
+}
+.cc-sidebar .cc-brand-mark img{
+  display:block!important;width:116%!important;height:116%!important;
+  max-width:none!important;object-fit:cover!important;object-position:50% 50%!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:inherit!important;
+  transform:scale(1.02)!important;transform-origin:center!important;
+  background:transparent!important;
+}
+.cc-sidebar .cc-brand-copy{
+  min-width:0!important;align-self:center!important;justify-content:center!important;
+}
+.cc-sidebar .cc-brand-name{line-height:1.12!important;margin:0!important}
+.cc-sidebar .cc-brand-tag{line-height:1.45!important;margin-top:.24rem!important}
 </style>
   </head>
   <body>
