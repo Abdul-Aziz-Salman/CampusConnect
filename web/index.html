@@ -2638,6 +2638,55 @@
  .home-stat span{font-size:9px}
 }
 
+
+/* Refined hero finish: quieter frame and a single compact metrics rail. */
+.home-welcome{
+  border:1px solid rgba(205,211,190,.24);
+  border-left:1px solid rgba(205,211,190,.24);
+  border-radius:13px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 26px rgba(9,24,17,.14);
+}
+.home-stats{
+  display:flex;
+  align-items:center;
+  gap:0;
+  width:fit-content;
+  max-width:100%;
+  margin-top:0;
+  padding:10px 5px;
+  border:1px solid rgba(222,218,194,.18);
+  border-radius:10px;
+  background:rgba(17,39,29,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+}
+.home-stat{
+  min-width:0;
+  display:flex;
+  align-items:baseline;
+  gap:8px;
+  padding:1px 17px;
+  border:0;
+  border-right:1px solid rgba(222,218,194,.2);
+  background:transparent;
+}
+.home-stat:first-child{padding-left:12px}
+.home-stat:last-child{padding-right:12px;border-right:0}
+.home-stat strong{font-size:18px;line-height:1;font-weight:700;color:#f1ead8}
+.home-stat span{margin:0;font-size:10px;line-height:1.3;letter-spacing:.025em;color:rgba(247,244,232,.78)}
+@media(max-width:760px){
+ .home-welcome{border-radius:12px}
+ .home-stats{width:100%;justify-content:space-between;overflow-x:auto}
+ .home-stat{flex:1 0 auto;gap:6px;padding:1px 12px}
+ .home-stat:first-child{padding-left:10px}
+ .home-stat:last-child{padding-right:10px}
+}
+@media(max-width:420px){
+ .home-stats{padding:9px 2px}
+ .home-stat{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:1px 9px}
+ .home-stat strong{font-size:17px}
+ .home-stat span{font-size:9px}
+}
+
 </style>
   </head>
   <body>
