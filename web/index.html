@@ -1990,7 +1990,22 @@
     .cc-main .profile-page .profile-contact-row{color:#304536!important}
     .cc-main .profile-page .profile-contact-row>span:first-child{color:#405443!important;background:rgba(75,105,76,.13)!important}
 
-    </style>
+    
+    /* Final profile-name visibility repair: independent of theme variables and wrapper scope. */
+    .profile-shell.profile-page .profile-page-identity .profile-page-name,
+    .profile-shell.profile-page .profile-page-identity .profile-page-name h1,
+    .profile-page .profile-page-identity .profile-page-name h1{
+      display:block!important;visibility:visible!important;opacity:1!important;
+      color:#26382d!important;-webkit-text-fill-color:#26382d!important;
+      text-shadow:none!important;mix-blend-mode:normal!important;filter:none!important;
+    }
+    .profile-shell.profile-page .profile-page-identity .profile-page-name h1{
+      font-size:clamp(1.5rem,3vw,2rem)!important;font-weight:850!important;
+      line-height:1.2!important;margin:0 0 .18rem!important;letter-spacing:-.025em!important;
+      position:relative!important;z-index:2!important;
+    }
+
+</style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
