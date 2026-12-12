@@ -2565,6 +2565,79 @@
  .home-dashboard .home-panel:hover,.home-dashboard .grid-cards>*:hover,.cc-topbar-account:hover,.cc-notification-trigger:hover{transform:none}
 }
 
+
+/* Editorial hero refinement: keep the original campus image, palette, copy and actions;
+   remove the bulky dashboard-card treatment and give the content more breathing room. */
+.home-welcome{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:24px;
+  min-height:270px;
+  padding:clamp(28px,4vw,46px) clamp(26px,4.2vw,52px);
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.13);
+  border-left:3px solid rgba(224,169,59,.9);
+  border-radius:17px;
+  background-image:linear-gradient(90deg,rgba(31,61,46,.94) 0%,rgba(31,61,46,.84) 48%,rgba(31,61,46,.42) 100%),var(--campus-background-image);
+  background-position:center,right center;
+  background-size:cover;
+  box-shadow:0 12px 30px rgba(9,24,17,.16);
+}
+.home-copy{max-width:680px}
+.home-eyebrow{margin-bottom:10px;font-size:10px;letter-spacing:.16em}
+.home-welcome h1{max-width:650px;margin:0 0 10px;font-size:clamp(30px,3.8vw,46px);line-height:1.08;letter-spacing:-.035em}
+.home-welcome p{max-width:560px;font-size:15px;line-height:1.65}
+.home-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:20px}
+.home-actions button{min-height:43px;padding:0 17px;border-radius:10px;font-size:13px}
+.home-stats{
+  display:flex;
+  align-items:stretch;
+  justify-self:auto;
+  width:auto;
+  max-width:100%;
+  gap:0;
+  margin-top:1px;
+  border-top:1px solid rgba(255,255,255,.24);
+  padding-top:14px;
+}
+.home-stat{
+  min-width:138px;
+  padding:0 22px;
+  border:0;
+  border-right:1px solid rgba(255,255,255,.2);
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.home-stat:first-child{padding-left:0}
+.home-stat:last-child{border-right:0}
+.home-stat strong{display:block;font-size:22px;line-height:1.15}
+.home-stat span{display:block;margin-top:4px;font-size:10px;letter-spacing:.035em}
+.home-dashboard{gap:26px}
+.home-dashboard .home-panel,.home-dashboard .home-profile-prompt,.home-dashboard .grid-cards>*{border-radius:15px}
+@media(max-width:760px){
+ .home-welcome{min-height:0;padding:27px 22px;gap:20px;background-image:linear-gradient(90deg,rgba(31,61,46,.94),rgba(31,61,46,.76)),var(--campus-background-image);background-position:center}
+ .home-welcome h1{font-size:clamp(28px,7vw,36px)}
+ .home-welcome p{font-size:14px}
+ .home-actions{display:flex;flex-wrap:wrap;gap:9px}
+ .home-actions button{width:auto;min-height:42px}
+ .home-stats{display:flex;justify-self:auto;width:100%;overflow-x:auto;padding:12px 0 2px}
+ .home-stat{min-width:118px;flex:0 0 auto;padding:0 14px}
+ .home-stat:first-child{padding-left:0}
+}
+@media(max-width:420px){
+ .home-welcome{padding:23px 17px;gap:17px;border-radius:14px}
+ .home-actions{display:grid;grid-template-columns:1fr;width:100%}
+ .home-actions button{width:100%}
+ .home-stat{min-width:104px;padding:0 10px}
+ .home-stat strong{font-size:19px}
+ .home-stat span{font-size:9px}
+}
+
 </style>
   </head>
   <body>
