@@ -2003,7 +2003,28 @@
       position:relative!important;z-index:2!important;
     }
 
-</style>
+
+      /* Polished request cancellation controls */
+      .cc-main .btn-request-cancel{
+        display:inline-flex;align-items:center;justify-content:center;gap:.42rem;
+        min-height:38px;padding:.56rem .9rem;border-radius:999px;
+        border:1px solid rgba(112,82,52,.34);
+        background:linear-gradient(145deg,rgba(248,242,226,.96),rgba(230,222,204,.96));
+        color:#624b36!important;font:700 .82rem/1.1 inherit;letter-spacing:.005em;
+        box-shadow:0 3px 9px rgba(27,39,29,.10),inset 0 1px rgba(255,255,255,.72);
+        cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease,border-color .18s ease;
+      }
+      .cc-main .btn-request-cancel span{font-size:1.12rem;line-height:.8;font-weight:800}
+      .cc-main .btn-request-cancel:hover{
+        transform:translateY(-1px);background:linear-gradient(145deg,#f5e8d8,#e8d5c0);
+        border-color:rgba(132,83,52,.55);box-shadow:0 6px 14px rgba(27,39,29,.16),inset 0 1px rgba(255,255,255,.75);
+      }
+      .cc-main .btn-request-cancel:active{transform:translateY(0) scale(.98)}
+      .cc-main .btn-request-cancel:focus-visible{outline:3px solid rgba(190,158,103,.62);outline-offset:3px}
+      .cc-main .request-sent-badge{display:inline-flex;align-items:center;min-height:32px;padding:.42rem .72rem;border-radius:999px;background:rgba(67,91,67,.12)!important;border:1px solid rgba(67,91,67,.22);color:#405b43!important;font-size:.76rem;font-weight:750}
+      @media(prefers-reduced-motion:reduce){.cc-main .btn-request-cancel{transition:none}}
+
+    </style>
   </head>
   <body>
     <main class="wrap" id="app"></main>
@@ -2418,6 +2439,8 @@
         if (q.isMember) {
           h += '<span class="joined-badge">✓ Joined</span>';
           if (!q.isOwner) h += '<button class="btn-ghost" data-pc="leave" data-id="' + q.id + '">Leave</button>';
+        } else if (q.isPending) {
+          h += '<span class="joined-badge request-sent-badge">Request pending</span><button type="button" class="btn-request-cancel" data-pc="cancel-group-request" data-id="' + q.id + '"><span aria-hidden="true">×</span> Cancel request</button>';
         } else {
           h += '<button class="btn-ghost" data-pc="join" data-id="' + q.id + '"' + (spots <= 0 ? ' disabled' : '') + '>Request to join</button>';
         }
@@ -2488,7 +2511,7 @@ function homeHtml() {
         h+='<div class="actions-row">';
         h+='<button type="button" class="btn-primary" data-action="open-group" data-id="'+q.id+'">Open group →</button>';
         if(q.isMember||q.isOwner)h+='<span class="joined-badge">✓ Member</span>';
-        else if(q.isPending)h+='<span class="joined-badge">Request pending</span>';
+        else if(q.isPending)h+='<span class="joined-badge request-sent-badge">Request pending</span><button type="button" class="btn-request-cancel" data-pc="cancel-group-request" data-id="'+q.id+'"><span aria-hidden="true">×</span> Cancel request</button>';
         else h+='<button type="button" class="btn-ghost" data-pc="join" data-id="'+q.id+'"'+(spots<=0?' disabled':'')+'>Request to join</button>';
         if(q.isOwner)h+='<button type="button" class="btn-ghost" data-pc="delete" data-id="'+q.id+'">Delete</button>';
         h+='</div></div></article>';return h;
@@ -2536,7 +2559,7 @@ function homeHtml() {
           h+='</section>';
         }
         if(memberMode)h+='<section class="card group-chat-priority" style="margin-top:1rem;padding:1.2rem">'+pcRoom(q,true)+'</section>';
-        else h+='<div class="card" style="margin-top:1rem;padding:1rem"><p class="t-sub">Join this group to access its private chat and member list.</p><div class="actions-row" style="margin-top:.7rem">'+(q.isPending?'<span class="joined-badge">Request pending</span>':'<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div></div>';
+        else h+='<div class="card" style="margin-top:1rem;padding:1rem"><p class="t-sub">Join this group to access its private chat and member list.</p><div class="actions-row" style="margin-top:.7rem">'+(q.isPending?'<span class="joined-badge request-sent-badge">Request pending</span><button type="button" class="btn-request-cancel" data-pc="cancel-group-request" data-id="'+q.id+'"><span aria-hidden="true">×</span> Cancel request</button>':'<button type="button" class="btn-primary" data-pc="join" data-id="'+q.id+'">Request to join</button>')+'</div></div>';
         h+='<section class="card" style="margin-top:1rem;padding:1.2rem"><div class="section-head"><div><h3>About this group</h3><p class="t-sub">Purpose, schedule and contribution details</p></div><span class="post-type-label">'+esc(q.type||"Group")+'</span></div>';
         if(q.course)h+='<p><strong>Course:</strong> '+esc(q.course)+'</p>';
         if(q.meeting)h+='<p><strong>Meeting:</strong> '+esc(q.meeting)+'</p>';
@@ -2688,7 +2711,7 @@ function homeHtml() {
           var pic = p.avatar ? '<button type="button" data-profile-photo="' + esc(p.avatar) + '" style="border:0;background:none;padding:0;cursor:zoom-in"><img src="' + esc(p.avatar) + '" alt="" style="width:48px;height:48px;border-radius:50%;object-fit:cover"></button>' : '<button type="button" data-profile-preview="' + esc(u.username) + '" style="border:0;background:none;padding:0;cursor:pointer"><span class="inbox-avatar">' + esc((u.name || u.username).slice(0,1).toUpperCase()) + '</span></button>';
           var controls = '';
           if (action === "connected") controls = '<span class="chip chip-teal">Connected</span>';
-          else if (action === "sent") controls = '<button type="button" class="btn-ghost" data-pc="cancel-request" data-id="' + esc(u.username) + '">Cancel request</button>';
+          else if (action === "sent") controls = '<span class="joined-badge request-sent-badge">Request sent</span><button type="button" class="btn-request-cancel" data-pc="cancel-request" data-id="' + esc(u.username) + '"><span aria-hidden="true">×</span> Cancel request</button>';
           else if (action === "incoming") controls = '<button type="button" class="btn-primary" data-pc="accept-request" data-id="' + esc(u.username) + '">Accept</button><button type="button" class="btn-ghost" data-pc="decline-request" data-id="' + esc(u.username) + '">Decline</button>';
           else controls = '<button type="button" class="btn-primary" data-pc="request" data-id="' + esc(u.username) + '">Connect</button>';
           var meta=accountMeta(u.username),privilege=meta&&meta.privilege||"user";
@@ -3761,6 +3784,7 @@ function homeHtml() {
           case "auth": pc.open = null; pcAct("POST", pc.mode === "register" ? "/api/auth/register" : "/api/auth/login", { username: pcVal("pc-user"), password: document.getElementById("pc-pass").value, name: pcVal("pc-name") }); break;
           case "logout": pc.open = null; pcAct("POST", "/api/auth/logout", {}); break;
           case "join": pc.openGroupId=id; pcAct("POST", "/api/projects/join", { id: id }); break;
+          case "cancel-group-request": pcAct("POST", "/api/projects/cancel-request", { id: id }); break;
           case "approve": markNotificationRead("group-request:"+id+":"+el.getAttribute("data-username")); pcAct("POST", "/api/projects/approve", {id:id,username:el.getAttribute("data-username")}).then(function(){clearNotificationRead("group-request:"+id+":"+el.getAttribute("data-username"));}); break;
           case "reject": markNotificationRead("group-request:"+id+":"+el.getAttribute("data-username")); pcAct("POST", "/api/projects/reject", {id:id,username:el.getAttribute("data-username")}).then(function(){clearNotificationRead("group-request:"+id+":"+el.getAttribute("data-username"));}); break;
           case "kick": {
